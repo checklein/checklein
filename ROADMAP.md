@@ -7,39 +7,57 @@ Checklein moves forward a little every day: one small, tested change per day, op
 ## How daily work picks and lands a change
 
 1. **Finish before starting.** If a daily pull request is open with failing CI, merge conflicts or unanswered review comments from the maintainer, today's work is fixing it.
-2. **Otherwise take the first unchecked item in "Next".** If it won't fit in one day (roughly 300 changed lines including tests), split it into smaller items here and do the first.
+2. **Otherwise take the first unchecked item in "Next" that is free.** Skip items marked **(needs maintainer)**, items reserved for contributors (see below), and items whose issue is assigned or has an open pull request from someone else. If the item won't fit in one day (roughly 300 changed lines including tests), split it into smaller items here and do the first.
 3. **One change, fully done:** code, tests (and conformance vectors when behavior changes), docs, and a line under `[Unreleased]` in `CHANGELOG.md`.
 4. **Checks must pass locally:** `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all`, and `checklein conformance` on both vector sets.
 5. **Update this file:** tick the item, add anything discovered, reorder if priorities changed. Keep edits line-local so open pull requests don't conflict.
-6. **Write the day's journal entry** in `docs/journal/YYYY-MM-DD.md`.
+6. **Write the day's journal entry** in `docs/journal/YYYY-MM-DD.md`, including a **Community** section listing new outside issues, pull requests and discussions since the last entry, so the maintainer can answer them within a day.
 7. **Open one pull request** from a `daily/YYYY-MM-DD-<slug>` branch. Never push to `main`, merge, tag, release, or change repository settings.
-8. **Pause when the queue is full:** with three or more daily pull requests open, don't open another; record that in the journal.
+8. **Pause when the queue is full:** with three or more daily pull requests open, don't open another; record that in the journal. Pull requests from contributors don't count toward this.
 
 Items marked **(needs maintainer)** depend on a decision, an account or an outside party. Daily work skips them and notes them.
+
+### Contributors first
+
+- Items marked **(good first issue #N)** are reserved for newcomers. Daily work never takes them.
+- Items marked **(help wanted #N)** are offered to contributors first. Daily work may take one only after 21 days with no one assigned, no claim in the issue, and no open pull request for it; it then says so in the issue's pull request.
+- Daily work never comments on, labels, assigns or closes other people's issues, pull requests or discussions. The maintainer answers the community; the journal makes sure nothing is missed.
+- Contributors: pick any issue labeled [good first issue](https://github.com/checklein/checklein/labels/good%20first%20issue) or [help wanted](https://github.com/checklein/checklein/labels/help%20wanted), comment to claim it, and ask anything.
 
 ## Next
 
 Ordered by priority. Each item is meant to fit one day.
 
 - [x] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
-- [ ] Enable GitHub private vulnerability reporting in the repository settings; the link in `SECURITY.md` depends on it **(needs maintainer: repository setting)**
+- [x] Enable GitHub private vulnerability reporting in the repository settings; the link in `SECURITY.md` depends on it **(needs maintainer: repository setting)**
 - [ ] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
+- [ ] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
+- [ ] CLI: `checklein sign-test-request <host>`, moving the signing example into the binary so `deploy/demo.sh` and first tries need no Rust toolchain
+- [ ] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
+- [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster
+- [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI
+- [ ] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
+- [ ] Publish the crates to crates.io so `cargo install checklein-cli` works **(needs maintainer: crate names and ownership)**
+- [ ] Release workflow: generate a Homebrew formula (version, URLs and checksums of the macOS and Linux binaries) as a release asset
+- [ ] Homebrew tap so `brew install checklein/tap/checklein` works **(needs maintainer: create the checklein/homebrew-tap repository)**
+- [ ] `serve`: an inspect mode that answers with a readable diagnosis of the request's agent credentials (JSON and a simple HTML page: what was found, what verified, why not), the building block for the hosted service below
+- [ ] Hosted "check my agent" service: agent builders point their agent at it and see what a site would see **(needs maintainer: domain, hosting and abuse limits)**
 - [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
 - [ ] CI: 30-second fuzz smoke run of each target on pull requests (the weekly job stays)
 - [ ] `serve`: write a final receipt checkpoint on shutdown (SIGTERM/SIGINT), so the uncovered tail is as small as possible
 - [ ] Fix the stale `TrustList` doc comment in `checklein-core` (it says list signatures are not implemented); fold into the rollback item below
 - [ ] Trust lists: rollback protection, remembering the highest version seen per list in a small state file and refusing older ones
 - [ ] `serve`: `/metrics` endpoint (Prometheus text) with request, decision and assurance counters and verify latency
-- [ ] `serve`: optional JSON access log (`--log-format json`)
-- [ ] Benchmarks (criterion) for `verify` on Web Bot Auth and MCP requests, to back the latency claims in the design
+- [ ] `serve`: optional JSON access log (`--log-format json`) **(good first issue #2)**
+- [ ] Benchmarks (criterion) for `verify` on Web Bot Auth and MCP requests, to back the latency claims in the design **(help wanted #4)**
 - [ ] Shared replay store: define the contract for multi-instance deployments (TTL semantics, failure mode), with a file-backed reference implementation for tests
-- [ ] Shared replay store: Redis implementation behind a feature flag, with a container-based test
+- [ ] Shared replay store: Redis implementation behind a feature flag, with a container-based test **(help wanted #6)**
 - [ ] MCP OAuth, DPoP (RFC 9449), step 1: parse and verify the DPoP proof JWT (`htm`, `htu`, `iat`, `jti`, `ath`)
 - [ ] MCP OAuth, DPoP step 2: bind `cnf.jkt` to the proof key, replay-protect `jti`, vectors for each failure
 - [ ] MCP OAuth: token introspection (RFC 7662) for opaque tokens, with caching and the SSRF-guarded fetcher
 - [ ] Web Bot Auth: verify the signature on fetched key directories (http-message-signatures-directory), and record it in the finding
-- [ ] Envoy `ext_authz` (HTTP mode) example and a test of its header contract
-- [ ] `serve` config file (TOML) as an alternative to long flag lists
+- [ ] Envoy `ext_authz` (HTTP mode) example and a test of its header contract **(good first issue #3)**
+- [ ] `serve` config file (TOML) as an alternative to long flag lists **(help wanted #5)**
 - [ ] A2A signed Agent Card adapter (detached JWS over the JCS-canonicalized card), trust-list driven
 
 ## Later
@@ -49,12 +67,11 @@ Bigger pieces. Split into day-sized items before starting.
 - Async key resolution for high-throughput servers
 - Policy engine hooks: Cedar first, then OPA
 - WASM build and bindings: TypeScript, then Python and Go
-- MCP server middleware for the TypeScript and Python SDKs
+- MCP server middleware for the TypeScript and Python SDKs **(help wanted #7)**
 - Transparency-log anchoring for receipt checkpoints
 - Dispute bundle export (`checklein export`) and offline `verify-bundle`
 - Visa TAP and Mastercard Agent Pay signature profiles **(needs maintainer: directory access terms)**
 - AP2 / Verifiable Intent mandates, KYAPay
-- Publish crates to crates.io **(needs maintainer: name and ownership)**
 
 ## Done
 

@@ -1,0 +1,48 @@
+name: Bug report
+description: Something verifies, decides or runs differently from what the docs say
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For security problems, use a private advisory instead (see SECURITY.md).
+        Never paste real tokens, signatures, keys or personal data: use the test keys in `examples/` or redact.
+  - type: input
+    id: version
+    attributes:
+      label: Checklein version
+      description: Output of `checklein --version`, or the image tag
+      placeholder: checklein 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web Bot Auth
+        - MCP OAuth
+        - serve / forward-auth
+        - receipts / trust lists
+        - CLI
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Commands, config (redacted) and the request or vector that shows it. A failing conformance vector is ideal.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: macOS 15 / Docker on Linux amd64 / nginx 1.27 / Keycloak 26

@@ -1,0 +1,22 @@
+name: Feature or scheme request
+description: A capability, integration or credential scheme you'd like Checklein to support
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you're trying to do
+      description: Your deployment and the problem, before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like Checklein to do
+      description: Link specs (IETF drafts, RFCs, vendor docs) where relevant.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to work on this myself
