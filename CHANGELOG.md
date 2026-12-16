@@ -7,6 +7,13 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 ### Added
 
 - `SECURITY.md`: how to report a vulnerability privately, which versions get fixes, and what is in and out of scope.
+- Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.
+- A conformance vector for MCP OAuth tokens with an unknown critical header extension (22 in total).
+
+### Security
+
+- MCP OAuth: tokens whose header has critical extensions (`crit`) are refused, as RFC 7515 requires of a verifier that implements none. Previously such a token from a trusted issuer was accepted and the extension ignored.
+- Updated dependencies with published advisories: `jsonwebtoken` 12 (moves to `rsa` 0.10 and `crypto-bigint` 0.7: RUSTSEC-2023-0071, RUSTSEC-2026-0387), `curve25519-dalek` 5.1 (RUSTSEC-2026-0620) and `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). None is known to be exploitable through Checklein in the released builds: it verifies with public keys only, and does not use the affected `serde_json` features or the AVX-512 backend.
 
 ## [0.3.0] - 2026-11-09
 

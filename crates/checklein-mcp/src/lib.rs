@@ -10,6 +10,7 @@
 //!
 //! Checks, all against Checklein's injected clock so verdicts are replayable:
 //! issuer is configured; signature with an asymmetric algorithm (no `none`, no HMAC);
+//! no critical header extensions (`crit`), since none are implemented;
 //! `typ` is `at+jwt` (RFC 9068) unless the issuer opts into plain `JWT`; `aud`
 //! contains this resource; `exp` required; `nbf` and `iat` honored; delegation depth
 //! bounded. The raw subject never leaves the adapter: it becomes a keyed hash.
@@ -268,6 +269,11 @@ impl McpOAuth {
         };
         if !ALLOWED_ALGS.contains(&header.alg) {
             return invalid(&format!("algorithm {:?} not allowed", header.alg));
+        }
+        // RFC 7515 section 4.1.11: a recipient must reject critical extensions it does
+        // not implement, and Checklein implements none.
+        if header.crit.is_some() {
+            return invalid("token has critical header extensions (crit), none are supported");
         }
         // Routing only: which issuer's keys to try. Nothing here is trusted yet.
         let unverified_iss = insecure_decode::<Value>(token).ok().and_then(|t| {
