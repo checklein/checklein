@@ -4,6 +4,10 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+
+- `SECURITY.md`: how to report a vulnerability privately, which versions get fixes, and what is in and out of scope.
+
 ## [0.3.0] - 2026-11-09
 
 Adds MCP OAuth (user-delegated access tokens, assurance L3) and hardens trust: signed trust lists and receipt checkpoints.
