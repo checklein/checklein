@@ -24,6 +24,18 @@ Items marked **(needs maintainer)** depend on a decision, an account or an outsi
 - Daily work never comments on, labels, assigns or closes other people's issues, pull requests or discussions. The maintainer answers the community; the journal makes sure nothing is missed.
 - Contributors: pick any issue labeled [good first issue](https://github.com/checklein/checklein/labels/good%20first%20issue) or [help wanted](https://github.com/checklein/checklein/labels/help%20wanted), comment to claim it, and ask anything.
 
+## Milestone: launch readiness
+
+The public launch (blog post, Show HN, LinkedIn, standards and MCP communities) waits until a newcomer can succeed on the first try and at least one real user stands behind it. When every box below is ticked, the journal says **launch-ready** and the maintainer publishes the launch kit.
+
+- [ ] **One-command first try:** `checklein demo` runs from the Docker image with no Rust toolchain (see the `checklein demo` item in Next)
+- [ ] **Kubernetes path:** the ingress-nginx example and the Helm chart are merged
+- [ ] **Release:** v0.4.0 is published with both of the above (daily work prepares the release pull request; tagging is the maintainer's) **(needs maintainer: tag and release)**
+- [ ] **A real user:** at least one design partner runs Checklein in shadow mode, ideally willing to be named in `ADOPTERS.md` **(needs maintainer: outreach)**
+- [ ] **No open bugs from early users:** no open issue labeled `bug` reported by someone outside the project
+
+Daily work ticks a box only when the criterion is verifiably met on `main` (merged items, a published release, the issue list). The design-partner box is ticked by the maintainer.
+
 ## Next
 
 Ordered by priority. Each item is meant to fit one day.
@@ -36,6 +48,7 @@ Ordered by priority. Each item is meant to fit one day.
 - [ ] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
 - [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster
 - [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI
+- [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it
 - [ ] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
 - [ ] Publish the crates to crates.io so `cargo install checklein-cli` works **(needs maintainer: crate names and ownership)**
 - [ ] Release workflow: generate a Homebrew formula (version, URLs and checksums of the macOS and Linux binaries) as a release asset
