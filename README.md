@@ -126,6 +126,10 @@ scripts/                     interop-keycloak.sh: real tokens from a throwaway K
 
 A valid verdict means "this operator signed this request, with this key provenance". It does not mean the agent is acting on its user's wishes. Checklein cannot detect prompt injection, and it does not catch agents that sign nothing.
 
+## Roadmap
+
+The plan lives in [ROADMAP.md](ROADMAP.md): small, tested changes land as daily pull requests, with a short entry in [docs/journal/](docs/journal/).
+
 ## License and contributing
 
 Apache-2.0. Contributions use the [Developer Certificate of Origin](CONTRIBUTING.md): sign off each commit with `git commit -s`.

@@ -1,0 +1,59 @@
+# Roadmap
+
+Checklein moves forward a little every day: one small, tested change per day, opened as a pull request for the maintainer to review and merge. This file is the plan that daily work follows. It is revised as the project learns: items get split, reordered, added or dropped.
+
+**Current release:** v0.3.0 (Web Bot Auth, MCP OAuth with L3 delegation, signed trust lists, receipt checkpoints, forward-auth server, Docker image).
+
+## How daily work picks and lands a change
+
+1. **Finish before starting.** If a daily pull request is open with failing CI, merge conflicts or unanswered review comments from the maintainer, today's work is fixing it.
+2. **Otherwise take the first unchecked item in "Next".** If it won't fit in one day (roughly 300 changed lines including tests), split it into smaller items here and do the first.
+3. **One change, fully done:** code, tests (and conformance vectors when behavior changes), docs, and a line under `[Unreleased]` in `CHANGELOG.md`.
+4. **Checks must pass locally:** `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all`, and `checklein conformance` on both vector sets.
+5. **Update this file:** tick the item, add anything discovered, reorder if priorities changed. Keep edits line-local so open pull requests don't conflict.
+6. **Write the day's journal entry** in `docs/journal/YYYY-MM-DD.md`.
+7. **Open one pull request** from a `daily/YYYY-MM-DD-<slug>` branch. Never push to `main`, merge, tag, release, or change repository settings.
+8. **Pause when the queue is full:** with three or more daily pull requests open, don't open another; record that in the journal.
+
+Items marked **(needs maintainer)** depend on a decision, an account or an outside party. Daily work skips them and notes them.
+
+## Next
+
+Ordered by priority. Each item is meant to fit one day.
+
+- [ ] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
+- [ ] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
+- [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
+- [ ] CI: 30-second fuzz smoke run of each target on pull requests (the weekly job stays)
+- [ ] `serve`: write a final receipt checkpoint on shutdown (SIGTERM/SIGINT), so the uncovered tail is as small as possible
+- [ ] Trust lists: rollback protection, remembering the highest version seen per list in a small state file and refusing older ones
+- [ ] `serve`: `/metrics` endpoint (Prometheus text) with request, decision and assurance counters and verify latency
+- [ ] `serve`: optional JSON access log (`--log-format json`)
+- [ ] Benchmarks (criterion) for `verify` on Web Bot Auth and MCP requests, to back the latency claims in the design
+- [ ] Shared replay store: define the contract for multi-instance deployments (TTL semantics, failure mode), with a file-backed reference implementation for tests
+- [ ] Shared replay store: Redis implementation behind a feature flag, with a container-based test
+- [ ] MCP OAuth, DPoP (RFC 9449), step 1: parse and verify the DPoP proof JWT (`htm`, `htu`, `iat`, `jti`, `ath`)
+- [ ] MCP OAuth, DPoP step 2: bind `cnf.jkt` to the proof key, replay-protect `jti`, vectors for each failure
+- [ ] MCP OAuth: token introspection (RFC 7662) for opaque tokens, with caching and the SSRF-guarded fetcher
+- [ ] Web Bot Auth: verify the signature on fetched key directories (http-message-signatures-directory), and record it in the finding
+- [ ] Envoy `ext_authz` (HTTP mode) example and a test of its header contract
+- [ ] `serve` config file (TOML) as an alternative to long flag lists
+- [ ] A2A signed Agent Card adapter (detached JWS over the JCS-canonicalized card), trust-list driven
+
+## Later
+
+Bigger pieces. Split into day-sized items before starting.
+
+- Async key resolution for high-throughput servers
+- Policy engine hooks: Cedar first, then OPA
+- WASM build and bindings: TypeScript, then Python and Go
+- MCP server middleware for the TypeScript and Python SDKs
+- Transparency-log anchoring for receipt checkpoints
+- Dispute bundle export (`checklein export`) and offline `verify-bundle`
+- Visa TAP and Mastercard Agent Pay signature profiles **(needs maintainer: directory access terms)**
+- AP2 / Verifiable Intent mandates, KYAPay
+- Publish crates to crates.io **(needs maintainer: name and ownership)**
+
+## Done
+
+Released work lives in [CHANGELOG.md](CHANGELOG.md). Daily progress lives in [docs/journal/](docs/journal/).
