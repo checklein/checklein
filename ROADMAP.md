@@ -31,6 +31,17 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
 - [x] Enable GitHub private vulnerability reporting in the repository settings; the link in `SECURITY.md` depends on it **(needs maintainer: repository setting)**
 - [ ] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
+- [ ] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
+- [ ] CLI: `checklein sign-test-request <host>`, moving the signing example into the binary so `deploy/demo.sh` and first tries need no Rust toolchain
+- [ ] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
+- [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster
+- [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI
+- [ ] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
+- [ ] Publish the crates to crates.io so `cargo install checklein-cli` works **(needs maintainer: crate names and ownership)**
+- [ ] Release workflow: generate a Homebrew formula (version, URLs and checksums of the macOS and Linux binaries) as a release asset
+- [ ] Homebrew tap so `brew install checklein/tap/checklein` works **(needs maintainer: create the checklein/homebrew-tap repository)**
+- [ ] `serve`: an inspect mode that answers with a readable diagnosis of the request's agent credentials (JSON and a simple HTML page: what was found, what verified, why not), the building block for the hosted service below
+- [ ] Hosted "check my agent" service: agent builders point their agent at it and see what a site would see **(needs maintainer: domain, hosting and abuse limits)**
 - [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
 - [ ] CI: 30-second fuzz smoke run of each target on pull requests (the weekly job stays)
 - [ ] `serve`: write a final receipt checkpoint on shutdown (SIGTERM/SIGINT), so the uncovered tail is as small as possible
@@ -61,7 +72,6 @@ Bigger pieces. Split into day-sized items before starting.
 - Dispute bundle export (`checklein export`) and offline `verify-bundle`
 - Visa TAP and Mastercard Agent Pay signature profiles **(needs maintainer: directory access terms)**
 - AP2 / Verifiable Intent mandates, KYAPay
-- Publish crates to crates.io **(needs maintainer: name and ownership)**
 
 ## Done
 
