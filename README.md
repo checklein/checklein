@@ -1,10 +1,19 @@
 # Checklein
 
+[![CI](https://github.com/checklein/checklein/actions/workflows/ci.yml/badge.svg)](https://github.com/checklein/checklein/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/checklein/checklein)](https://github.com/checklein/checklein/releases)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![good first issues](https://img.shields.io/github/issues/checklein/checklein/good%20first%20issue?label=good%20first%20issues)](https://github.com/checklein/checklein/labels/good%20first%20issue)
+
 An open-source, neutral verifier for AI agent traffic.
 
 Agents reach sites, APIs and MCP servers carrying credentials from several incompatible schemes: Web Bot Auth, Visa TAP and Mastercard Agent Pay signature variants, MCP OAuth tokens, A2A signed cards. Checklein runs on the receiving side. In one call it checks every credential on a request and returns one normalized verdict with an assurance level. It then applies your policy and writes a signed, hash-chained receipt you can use in disputes and audits.
 
 It issues no identities, invents no new credential format, and does no KYC.
+
+![Demo: through nginx, a request claiming to be ChatGPT with no signature is flagged (pass, assurance 0), a signed agent is allowed (allow, assurance 2), a replayed signature is challenged, and forged Checklein headers are overwritten](docs/demo.svg)
+
+*Real output of [`deploy/demo.sh`](deploy/demo.sh) through the nginx demo: what your app receives for each request.*
 
 > **Status: early.** Web Bot Auth and MCP OAuth are implemented end to end. Payment-network schemes and policy-engine hooks are planned. Run it in shadow mode (observe and label, don't block) before relying on it.
 
@@ -125,6 +134,13 @@ scripts/                     interop-keycloak.sh: real tokens from a throwaway K
 ## What Checklein does not claim
 
 A valid verdict means "this operator signed this request, with this key provenance". It does not mean the agent is acting on its user's wishes. Checklein cannot detect prompt injection, and it does not catch agents that sign nothing.
+
+## Get involved
+
+- **New here?** Pick an issue labeled [good first issue](https://github.com/checklein/checklein/labels/good%20first%20issue), or [help wanted](https://github.com/checklein/checklein/labels/help%20wanted) for bigger pieces. Comment to claim it; questions are welcome.
+- **Running agent traffic, an MCP server or a checkout?** Try it in shadow mode and tell us what you see in [Discussions](https://github.com/checklein/checklein/discussions). Real deployments shape the roadmap.
+- **Working on Web Bot Auth, OAuth or MCP specs?** The conformance vectors in [`vectors/`](vectors/) are Apache-2.0 and meant to be reused by any implementation.
+- How we work: [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Roadmap
 
