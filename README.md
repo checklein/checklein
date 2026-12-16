@@ -130,6 +130,10 @@ A valid verdict means "this operator signed this request, with this key provenan
 
 The plan lives in [ROADMAP.md](ROADMAP.md): small, tested changes land as daily pull requests, with a short entry in [docs/journal/](docs/journal/).
 
+## Security
+
+Please report vulnerabilities privately, not in public issues. [SECURITY.md](SECURITY.md) explains how, and what is in scope.
+
 ## License and contributing
 
 Apache-2.0. Contributions use the [Developer Certificate of Origin](CONTRIBUTING.md): sign off each commit with `git commit -s`.

@@ -2,6 +2,8 @@
 
 Thanks for helping. A few ground rules keep the verifier trustworthy.
 
+Found a vulnerability? Don't open an issue or pull request for it; follow [SECURITY.md](SECURITY.md) instead.
+
 ## Developer Certificate of Origin
 
 Checklein uses the [Developer Certificate of Origin 1.1](https://developercertificate.org/) instead of a CLA. Sign off every commit:

@@ -21,11 +21,13 @@ Items marked **(needs maintainer)** depend on a decision, an account or an outsi
 
 Ordered by priority. Each item is meant to fit one day.
 
-- [ ] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
+- [x] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
+- [ ] Enable GitHub private vulnerability reporting in the repository settings; the link in `SECURITY.md` depends on it **(needs maintainer: repository setting)**
 - [ ] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
 - [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
 - [ ] CI: 30-second fuzz smoke run of each target on pull requests (the weekly job stays)
 - [ ] `serve`: write a final receipt checkpoint on shutdown (SIGTERM/SIGINT), so the uncovered tail is as small as possible
+- [ ] Fix the stale `TrustList` doc comment in `checklein-core` (it says list signatures are not implemented); fold into the rollback item below
 - [ ] Trust lists: rollback protection, remembering the highest version seen per list in a small state file and refusing older ones
 - [ ] `serve`: `/metrics` endpoint (Prometheus text) with request, decision and assurance counters and verify latency
 - [ ] `serve`: optional JSON access log (`--log-format json`)
