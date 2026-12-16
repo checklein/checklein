@@ -32,7 +32,7 @@ The public launch (blog post, Show HN, LinkedIn, standards and MCP communities) 
 - [ ] **Kubernetes path:** the ingress-nginx example and the Helm chart are merged
 - [ ] **Release:** v0.4.0 is published with both of the above (daily work prepares the release pull request; tagging is the maintainer's) **(needs maintainer: tag and release)**
 - [ ] **A real user:** at least one design partner runs Checklein in shadow mode, ideally willing to be named in `ADOPTERS.md` **(needs maintainer: outreach)**
-- [ ] **No open bugs from early users:** no open issue labeled `bug` reported by someone outside the project
+- [x] **No open bugs from early users:** no open issue labeled `bug` reported by someone outside the project
 
 Daily work ticks a box only when the criterion is verifiably met on `main` (merged items, a published release, the issue list). The design-partner box is ticked by the maintainer.
 
@@ -42,7 +42,7 @@ Ordered by priority. Each item is meant to fit one day.
 
 - [x] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
 - [x] Enable GitHub private vulnerability reporting in the repository settings; the link in `SECURITY.md` depends on it **(needs maintainer: repository setting)**
-- [ ] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
+- [x] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
 - [ ] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
 - [ ] CLI: `checklein sign-test-request <host>`, moving the signing example into the binary so `deploy/demo.sh` and first tries need no Rust toolchain
 - [ ] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
@@ -56,6 +56,7 @@ Ordered by priority. Each item is meant to fit one day.
 - [ ] `serve`: an inspect mode that answers with a readable diagnosis of the request's agent credentials (JSON and a simple HTML page: what was found, what verified, why not), the building block for the hosted service below
 - [ ] Hosted "check my agent" service: agent builders point their agent at it and see what a site would see **(needs maintainer: domain, hosting and abuse limits)**
 - [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
+- [ ] Interop tests: update the `web-bot-auth` dev-dependency from 0.7 to the current release, and drop the RUSTSEC-2026-0620 entry from `deny.toml` if it no longer pulls in `curve25519-dalek` 4
 - [ ] CI: 30-second fuzz smoke run of each target on pull requests (the weekly job stays)
 - [ ] `serve`: write a final receipt checkpoint on shutdown (SIGTERM/SIGINT), so the uncovered tail is as small as possible
 - [ ] Fix the stale `TrustList` doc comment in `checklein-core` (it says list signatures are not implemented); fold into the rollback item below

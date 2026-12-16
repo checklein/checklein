@@ -21,7 +21,17 @@ cargo fmt --all
 cargo clippy --all-targets -- -D warnings
 cargo test --all
 cargo run -q -p checklein-cli -- conformance vectors/web-bot-auth
+cargo run -q -p checklein-cli -- conformance vectors/mcp-oauth
 ```
+
+If you add or update a dependency, also check it against [`deny.toml`](deny.toml) (known vulnerabilities, licenses, sources):
+
+```bash
+cargo install cargo-deny --locked
+cargo deny check
+```
+
+The same check runs in CI. An advisory published today can make it fail on a pull request that changed no dependencies; that is not yours to fix, so say so in the pull request and the maintainers will take it.
 
 ## Rules for verifier code
 

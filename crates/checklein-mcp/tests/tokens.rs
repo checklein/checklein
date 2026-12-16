@@ -280,7 +280,7 @@ fn symmetric_and_none_algorithms_are_refused() {
     let hs = encode(
         &Header::new(Algorithm::HS256),
         &claims(),
-        &EncodingKey::from_secret(b"shared"),
+        &EncodingKey::from_secret(b"shared").unwrap(),
     )
     .unwrap();
     assert_invalid(&verify(&hs), "not allowed");
@@ -294,6 +294,20 @@ fn symmetric_and_none_algorithms_are_refused() {
     let v = verify(&none);
     assert_eq!(v.context.assurance, Assurance::L0Declared);
     assert_eq!(v.decision, Decision::Challenge);
+}
+
+#[test]
+fn critical_header_extensions_are_refused() {
+    // Correctly signed, so only the `crit` check can reject these. `b64` is the one
+    // extension the JWT library knows; Checklein refuses it too.
+    for crit in [json!(["example-ext"]), json!(["b64"]), json!([])] {
+        let mut h = Header::new(Algorithm::RS256);
+        h.typ = Some("at+jwt".into());
+        h.kid = Some("rsa-1".into());
+        h.crit = Some(serde_json::from_value(crit).unwrap());
+        let t = encode(&h, &claims(), &enc(Algorithm::RS256)).unwrap();
+        assert_invalid(&verify(&t), "crit");
+    }
 }
 
 #[test]

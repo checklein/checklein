@@ -37,9 +37,10 @@ It issues no identities, invents no new credential format, and does no KYC.
 | Forward-auth server (`serve`) | For nginx `auth_request`, Traefik `ForwardAuth`, Caddy `forward_auth`: answers 200 or 403 with `Checklein-*` headers. See [`deploy/`](deploy/README.md) |
 | Docker image | Multi-stage build to a distroless, non-root image (about 55 MB) |
 | Live proxy demos | nginx, Traefik and Caddy verified end to end with `deploy/demo.sh` |
-| Conformance vectors | 16 Web Bot Auth vectors in `vectors/web-bot-auth/`, 21 MCP OAuth vectors in `vectors/mcp-oauth/` |
+| Conformance vectors | 16 Web Bot Auth vectors in `vectors/web-bot-auth/`, 22 MCP OAuth vectors in `vectors/mcp-oauth/` |
 | CLI | `verify`, `serve`, `selftest`, `conformance`, `verify-chain`, `trust-list sign/verify`, `keygen` |
 | Fuzzing | `cargo-fuzz` targets for every parser that sees untrusted input; runs weekly in CI |
+| Dependency checks | `cargo-deny` against [`deny.toml`](deny.toml): known vulnerabilities, yanked crates, licenses and sources; runs daily and on every pull request |
 
 ## Install
 

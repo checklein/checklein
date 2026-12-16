@@ -311,7 +311,7 @@ fn build_vectors() -> Vec<Vector> {
     let hs = encode(
         &Header::new(Algorithm::HS256),
         &claims(),
-        &EncodingKey::from_secret(b"shared"),
+        &EncodingKey::from_secret(b"shared").unwrap(),
     )
     .unwrap();
     v.push(vector(
@@ -337,6 +337,17 @@ fn build_vectors() -> Vec<Vector> {
             decision: Decision::Challenge,
             ..Default::default()
         },
+    ));
+    let mut h = Header::new(Algorithm::RS256);
+    h.typ = Some("at+jwt".into());
+    h.kid = Some("rsa-1".into());
+    h.crit = Some(vec!["example-ext".into()]);
+    v.push(vector(
+        "invalid-unknown-crit",
+        "Correctly signed, but the header marks an unknown extension as critical (RFC 7515 4.1.11).",
+        Some(&encode(&h, &claims(), &enc(Algorithm::RS256)).unwrap()),
+        false,
+        invalid("crit"),
     ));
     v.push(vector("invalid-delegation-too-deep", "Five nested act entries; the limit is four.",
         Some(&ok_token(Algorithm::RS256, &with(claims(), "act", json!({"sub":"5","act":{"sub":"4","act":{"sub":"3","act":{"sub":"2","act":{"sub":"1"}}}}})))),

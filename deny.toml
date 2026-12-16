@@ -1,0 +1,45 @@
+# Dependency policy, checked by cargo-deny in .github/workflows/dependencies.yml:
+#   cargo deny check
+#   cargo deny --manifest-path fuzz/Cargo.toml check
+# It covers every dependency in the lockfiles, including dev-dependencies.
+
+[advisories]
+yanked = "deny"
+# Every entry needs a reason that says why Checklein is not affected and when the
+# entry can go. Prefer updating the dependency over adding one.
+ignore = [
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3, used only by the interop tests (dev-dependency web-bot-auth 0.7), never shipped; only its AVX-512 backend is affected, which 4.x compiles on nightly Rust only. Remove when web-bot-auth is updated to a release on ed25519-dalek 3." },
+]
+
+[licenses]
+# Permissive licenses compatible with distributing Checklein under Apache-2.0.
+# Adding one is a maintainer decision.
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0", # webpki-roots: the Mozilla root certificate data
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+]
+exceptions = [
+    # Fuzzing only, never shipped.
+    { crate = "libfuzzer-sys", allow = ["NCSA"] },
+]
+# The same policy serves two lockfiles, so not every entry matches in both.
+unused-allowed-license = "allow"
+unused-license-exception = "allow"
+# checklein-fuzz is not published and declares no license of its own.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "allow"
+deny = [
+    # The ignored RUSTSEC-2026-0620 also affects 5.0.0, on stable Rust too. The
+    # ignore must not let that version back in.
+    { crate = "curve25519-dalek@5.0.0", reason = "RUSTSEC-2026-0620; use 5.1.0 or later" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

@@ -9,11 +9,11 @@ rust-version.workspace = true
 
 [dependencies]
 checklein-core = { path = "../checklein-core" }
-jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 hmac = "0.13"
 sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto", "use_pem"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto", "use_pem"] }
