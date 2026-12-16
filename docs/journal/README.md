@@ -10,3 +10,4 @@ Each entry says:
 - **Plan changes:** items split, added, reordered or dropped, and why
 - **Community:** new outside issues, pull requests and discussions since the last entry, for the maintainer to answer
 - **Blocked / needs maintainer:** anything waiting on a decision
+- **Launch readiness:** how many of the five criteria in ROADMAP.md are met, and which remain
