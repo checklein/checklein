@@ -43,7 +43,7 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories), supported versions, what's in and out of scope
 - [x] Enable GitHub private vulnerability reporting in the repository settings; the link in `SECURITY.md` depends on it **(needs maintainer: repository setting)**
 - [x] CI: `cargo audit` (or `cargo-deny`) job for known-vulnerable dependencies and licenses
-- [ ] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
+- [x] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
 - [ ] CLI: `checklein sign-test-request <host>`, moving the signing example into the binary so `deploy/demo.sh` and first tries need no Rust toolchain
 - [ ] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
 - [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster

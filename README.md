@@ -139,7 +139,7 @@ A valid verdict means "this operator signed this request, with this key provenan
 ## Get involved
 
 - **New here?** Pick an issue labeled [good first issue](https://github.com/checklein/checklein/labels/good%20first%20issue), or [help wanted](https://github.com/checklein/checklein/labels/help%20wanted) for bigger pieces. Comment to claim it; questions are welcome.
-- **Running agent traffic, an MCP server or a checkout?** Try it in shadow mode and tell us what you see in [Discussions](https://github.com/checklein/checklein/discussions). Real deployments shape the roadmap.
+- **Running agent traffic, an MCP server or a checkout?** Try it in shadow mode and tell us what you see in [Discussions](https://github.com/checklein/checklein/discussions). Real deployments shape the roadmap. Running it already? Add yourself to [ADOPTERS.md](ADOPTERS.md).
 - **Working on Web Bot Auth, OAuth or MCP specs?** The conformance vectors in [`vectors/`](vectors/) are Apache-2.0 and meant to be reused by any implementation.
 - How we work: [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
