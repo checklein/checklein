@@ -7,6 +7,7 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 ### Added
 
 - `SECURITY.md`: how to report a vulnerability privately, which versions get fixes, and what is in and out of scope.
+- `ADOPTERS.md`: a list organizations and projects running Checklein can add themselves to, linked from the README.
 - Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.
 - A conformance vector for MCP OAuth tokens with an unknown critical header extension (22 in total).
 
