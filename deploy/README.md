@@ -52,7 +52,7 @@ Every other header is treated as part of the original request; Web Bot Auth read
 
 The Traefik example uses the file provider rather than Docker labels. It works outside Docker, and it avoids Traefik v3.5's Docker provider failing against Docker Engine 29 (API version mismatch).
 
-Try one (needs Docker and a Rust toolchain for the signed request):
+Try one (needs Docker, and the `checklein` binary for the signed request: on your `PATH`, from `CHECKLEIN="docker run --rm ghcr.io/checklein/checklein:<version>"`, or built from this checkout with cargo):
 
 ```bash
 docker compose -f deploy/nginx/compose.yml up -d    # or traefik / caddy; pulls ghcr.io/checklein/checklein
@@ -68,7 +68,14 @@ The whoami app echoes the request it received, so the output shows what your app
 | Same signed request replayed | `challenge` | `0` | 403 instead with `--deny-on challenge` |
 | Client sends forged `Checklein-*` headers | `pass` | `0` | Forged values overwritten; the app sees one copy |
 
-To sign your own test requests: `cargo run -q -p checklein-webbotauth --example sign-test-request -- <host:port>`. It uses the published RFC 9421 test key, so it is for demos only.
+To sign your own test requests:
+
+```bash
+checklein sign-test-request localhost:8080 > agent-headers.txt
+curl -i http://localhost:8080/ -H @agent-headers.txt
+```
+
+It signs with the published RFC 9421 test key (operator `https://signature-agent.test`, trusted by [`examples/trust-list.json`](../examples/trust-list.json)), so it is for demos only: never trust that key in production. The headers are valid for 60 seconds and, with replay protection on, for one request.
 
 ## Protecting an MCP server
 

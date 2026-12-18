@@ -152,6 +152,16 @@ enum Cmd {
         #[arg(long, default_value = "selftest.example")]
         host: String,
     },
+    /// Print Web Bot Auth headers for a request to <HOST[:PORT]>, signed now with the
+    /// published RFC 9421 test key (operator https://signature-agent.test).
+    ///
+    /// Demo and testing only: that private key is public, so never trust it in production.
+    /// The output is one `Name: value` line per header, for `curl -H @file`. Valid for
+    /// 60 seconds, and only once where replay protection is on.
+    SignTestRequest {
+        /// Host (and port) the request goes to, as the server sees it in `Host`.
+        host: String,
+    },
     /// Run every *.json conformance vector in a directory.
     Conformance { dir: PathBuf },
     /// Verify signatures and hash links of a receipt log, and its checkpoints if given.
@@ -230,6 +240,23 @@ fn read_seed(path: &Path) -> Res<[u8; 32]> {
     hex_decode(&text)
         .and_then(|v| <[u8; 32]>::try_from(v).ok())
         .ok_or_else(|| format!("{}: expected 64 hex characters", path.display()))
+}
+
+/// Accepts only what an HTTP authority can hold (`host`, `host:port`, `[v6]:port`),
+/// so nothing unexpected ends up in the signature base or the printed headers.
+fn check_authority(host: &str) -> Res<&str> {
+    let ok = !host.is_empty()
+        && host.len() <= 255
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'));
+    if ok {
+        Ok(host)
+    } else {
+        Err(format!(
+            "{host:?} is not a host[:port] (letters, digits, '.', '-', ':', '[', ']')"
+        ))
+    }
 }
 
 fn build(args: &VerifierArgs, now: Option<i64>) -> Res<Checklein> {
@@ -434,6 +461,14 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
             })
         }
 
+        Cmd::SignTestRequest { host } => {
+            let headers = checklein_serve::selftest::signed_test_headers(check_authority(&host)?);
+            for (name, value) in headers {
+                println!("{name}: {value}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
         Cmd::Conformance { dir } => {
             let mut paths: Vec<_> = fs::read_dir(&dir)
                 .map_err(|e| format!("{}: {e}", dir.display()))?
@@ -571,5 +606,38 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
             );
             Ok(ExitCode::SUCCESS)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_authority;
+
+    #[test]
+    fn authority_accepts_hosts_and_ports() {
+        for ok in [
+            "localhost:8080",
+            "example.com",
+            "127.0.0.1:80",
+            "[::1]:8443",
+        ] {
+            assert_eq!(check_authority(ok), Ok(ok));
+        }
+    }
+
+    #[test]
+    fn authority_refuses_anything_else() {
+        for bad in [
+            "",
+            "example.com/path",
+            "user@example.com",
+            "example.com\r\nX-Evil: 1",
+            "exa mple.com",
+            "http://example.com",
+            "\u{0430}.example",
+        ] {
+            assert!(check_authority(bad).is_err(), "{bad:?}");
+        }
+        assert!(check_authority(&"a".repeat(256)).is_err());
     }
 }

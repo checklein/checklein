@@ -10,6 +10,11 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 - `ADOPTERS.md`: a list organizations and projects running Checklein can add themselves to, linked from the README.
 - Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.
 - A conformance vector for MCP OAuth tokens with an unknown critical header extension (22 in total).
+- `checklein sign-test-request <host[:port]>`: prints Web Bot Auth headers signed now with the public RFC 9421 test key, for `curl -H @file`. `deploy/demo.sh` uses it (from `$CHECKLEIN`, `PATH` or cargo), so the demo no longer needs a Rust toolchain.
+
+### Removed
+
+- The `sign-test-request` example in `checklein-webbotauth`; use `checklein sign-test-request` instead.
 
 ### Security
 
