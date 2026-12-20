@@ -52,6 +52,8 @@ Every other header is treated as part of the original request; Web Bot Auth read
 
 The Traefik example uses the file provider rather than Docker labels. It works outside Docker, and it avoids Traefik v3.5's Docker provider failing against Docker Engine 29 (API version mismatch).
 
+No proxy at hand? `checklein demo` plays all four cases below in one process (forward-auth server, echo app and an nginx-style proxy on loopback) and needs no Docker or Rust toolchain.
+
 Try one (needs Docker, and the `checklein` binary for the signed request: on your `PATH`, from `CHECKLEIN="docker run --rm ghcr.io/checklein/checklein:<version>"`, or built from this checkout with cargo):
 
 ```bash

@@ -21,7 +21,7 @@ use checklein_httpsig::{Component, SigParams, Signer9421};
 
 /// Private half of the RFC 9421 Appendix B.1.4 test key. Public by design: test use only.
 const TEST_KEY_D: &str = "n4Ni-HpISpVObnQMW0wOhCKROaIKqKtW_2ZYb2p9KcU";
-const TEST_OPERATOR: &str = "https://signature-agent.test";
+pub(crate) const TEST_OPERATOR: &str = "https://signature-agent.test";
 const SPOOFED_UA: &str = "Mozilla/5.0 (compatible; ChatGPT-User/1.0; checklein-selftest)";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,10 +48,10 @@ impl Check {
     }
 }
 
-struct Reply {
-    status: u16,
-    headers: Vec<(String, String)>,
-    body: String,
+pub(crate) struct Reply {
+    pub(crate) status: u16,
+    pub(crate) headers: Vec<(String, String)>,
+    pub(crate) body: String,
 }
 
 impl Reply {
@@ -73,7 +73,7 @@ impl Reply {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .max_redirects(0)
@@ -82,7 +82,11 @@ fn agent() -> ureq::Agent {
     ureq::Agent::new_with_config(config)
 }
 
-fn get(agent: &ureq::Agent, url: &str, headers: &[(String, String)]) -> Result<Reply, String> {
+pub(crate) fn get(
+    agent: &ureq::Agent,
+    url: &str,
+    headers: &[(String, String)],
+) -> Result<Reply, String> {
     let mut req = agent.get(url);
     for (n, v) in headers {
         req = req.header(n.as_str(), v.as_str());
