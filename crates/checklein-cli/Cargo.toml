@@ -6,18 +6,21 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["agents", "web-bot-auth", "mcp", "verification", "cli"]
+categories = ["command-line-utilities", "authentication"]
 
 [[bin]]
 name = "checklein"
 path = "src/main.rs"
 
 [dependencies]
-checklein-core = { path = "../checklein-core" }
-checklein-webbotauth = { path = "../checklein-webbotauth" }
+checklein-core.workspace = true
+checklein-webbotauth.workspace = true
 clap.workspace = true
 serde_json.workspace = true
 ed25519-dalek.workspace = true
 serde.workspace = true
-checklein-fetch = { path = "../checklein-fetch" }
-checklein-serve = { path = "../checklein-serve" }
-checklein-mcp = { path = "../checklein-mcp" }
+checklein-fetch.workspace = true
+checklein-serve.workspace = true
+checklein-mcp.workspace = true

@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["agents", "verification", "receipts", "bot-detection", "policy"]
+categories = ["authentication", "cryptography"]
 
 [dependencies]
 base64.workspace = true

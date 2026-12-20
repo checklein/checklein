@@ -127,6 +127,8 @@ fuzz/                        cargo-fuzz targets and seed corpora (nightly toolch
 scripts/                     interop-keycloak.sh: real tokens from a throwaway Keycloak
 ```
 
+Every crate but `checklein-interop` is prepared for crates.io, with its own `README.md`; CI checks that each one packages and builds on its own. They are not published yet.
+
 ## Known gaps
 
 - The replay cache is per process. Several instances behind a load balancer need a shared store (plug one in with `WebBotAuth::with_replay_guard`).
