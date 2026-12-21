@@ -61,7 +61,7 @@ See it work in one command, with nothing else to install:
 checklein demo    # or, from v0.4 on: docker run --rm ghcr.io/checklein/checklein:0.4 demo
 ```
 
-It starts a forward-auth server, a tiny echo app and a proxy in one process on loopback, sends a spoofed agent, a signed agent, a replay and forged `Checklein-*` headers, and prints what the app received for each. It trusts only the public RFC 9421 test key.
+It starts a forward-auth server, a tiny echo app and a proxy in one process on loopback, sends a spoofed agent, a signed agent, a replay and forged `Checklein-*` headers, and prints what the app received for each. It trusts only the public RFC 9421 test key. CI runs it in the Docker image on every pull request.
 
 From a clone of the repo:
 

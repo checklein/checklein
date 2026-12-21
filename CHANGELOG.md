@@ -7,6 +7,7 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 ### Added
 
 - `checklein demo`: one command, nothing else to install (it runs in the Docker image as is). Starts a forward-auth server, a tiny echo app and an in-process proxy on loopback, sends the four demo cases (spoofed, signed, replayed, forged) and prints what the app received. Trusts only the public RFC 9421 test key; exits non-zero if a case misbehaves.
+- CI builds the Docker image on every pull request and runs `checklein demo` in it (with no network), so the one-command first try can't silently break.
 - `SECURITY.md`: how to report a vulnerability privately, which versions get fixes, and what is in and out of scope.
 - `ADOPTERS.md`: a list organizations and projects running Checklein can add themselves to, linked from the README.
 - The crates are ready for crates.io (not published yet): keywords, categories and a README per published crate, internal dependencies with versions, integration tests left out of the packages, and a CI job that runs `cargo publish --workspace --dry-run` on every pull request.
