@@ -6,9 +6,14 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["mcp", "oauth", "jwt", "agents", "verification"]
+categories = ["authentication", "web-programming"]
+# Integration tests read the workspace's vectors/ and test keys; they run from the repository.
+exclude = ["tests/"]
 
 [dependencies]
-checklein-core = { path = "../checklein-core" }
+checklein-core.workspace = true
 jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 hmac = "0.13"
 sha2.workspace = true

@@ -46,12 +46,13 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
 - [x] CLI: `checklein sign-test-request <host>`, moving the signing example into the binary so `deploy/demo.sh` and first tries need no Rust toolchain
 - [x] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
-- [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster
-- [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI
+- [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster **(needs maintainer: the community ingress-nginx controller was retired in March 2026 and gets no security fixes; choose ingress-nginx anyway, Gateway API or another controller, and install `kind` on the machine that runs daily work)**
+- [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI **(needs maintainer: install `helm` on the machine that runs daily work; the chart's ingress follows the choice above)**
 - [ ] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
-- [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it
+- [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it
 - [ ] After v0.4.0 is published: make `deploy/demo.sh` fall back to the 0.4 Docker image (not cargo) when no `checklein` is on `PATH`, so the demo needs only Docker
-- [ ] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
+- [x] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
+- [ ] Check that the CI `cargo publish --workspace --dry-run` job still passes once a version is on crates.io (it may refuse a version that already exists); switch it to `cargo package --workspace` if so
 - [ ] Publish the crates to crates.io so `cargo install checklein-cli` works **(needs maintainer: crate names and ownership)**
 - [ ] Release workflow: generate a Homebrew formula (version, URLs and checksums of the macOS and Linux binaries) as a release asset
 - [ ] Homebrew tap so `brew install checklein/tap/checklein` works **(needs maintainer: create the checklein/homebrew-tap repository)**

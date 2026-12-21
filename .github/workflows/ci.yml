@@ -17,3 +17,12 @@ jobs:
       - run: cargo test --all
       - run: cargo run -q -p checklein-cli -- conformance vectors/web-bot-auth
       - run: cargo run -q -p checklein-cli -- conformance vectors/mcp-oauth
+
+  # Every published crate must package and build on its own, as crates.io will
+  # build it: with only versioned dependencies and without the workspace's tests.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --workspace --dry-run --locked

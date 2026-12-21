@@ -6,9 +6,14 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["web-bot-auth", "key-directory", "ssrf", "agents"]
+categories = ["authentication", "web-programming::http-client"]
+# Integration tests read the workspace's vectors/ and test keys; they run from the repository.
+exclude = ["tests/"]
 
 [dependencies]
-checklein-core = { path = "../checklein-core" }
+checklein-core.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 ureq = { version = "3.5", default-features = false, features = ["rustls"] }

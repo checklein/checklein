@@ -9,6 +9,7 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 - `checklein demo`: one command, nothing else to install (it runs in the Docker image as is). Starts a forward-auth server, a tiny echo app and an in-process proxy on loopback, sends the four demo cases (spoofed, signed, replayed, forged) and prints what the app received. Trusts only the public RFC 9421 test key; exits non-zero if a case misbehaves.
 - `SECURITY.md`: how to report a vulnerability privately, which versions get fixes, and what is in and out of scope.
 - `ADOPTERS.md`: a list organizations and projects running Checklein can add themselves to, linked from the README.
+- The crates are ready for crates.io (not published yet): keywords, categories and a README per published crate, internal dependencies with versions, integration tests left out of the packages, and a CI job that runs `cargo publish --workspace --dry-run` on every pull request.
 - Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.
 - A conformance vector for MCP OAuth tokens with an unknown critical header extension (22 in total).
 - `checklein sign-test-request <host[:port]>`: prints Web Bot Auth headers signed now with the public RFC 9421 test key, for `curl -H @file`. `deploy/demo.sh` uses it (from `$CHECKLEIN`, `PATH` or cargo), so the demo no longer needs a Rust toolchain.

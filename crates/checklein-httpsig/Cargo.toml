@@ -6,9 +6,12 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["rfc9421", "http-signatures", "ed25519", "verification", "web-bot-auth"]
+categories = ["authentication", "cryptography", "web-programming"]
 
 [dependencies]
-checklein-core = { path = "../checklein-core" }
+checklein-core.workspace = true
 base64.workspace = true
 ed25519-dalek.workspace = true
 sfv.workspace = true
