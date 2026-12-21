@@ -6,6 +6,7 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 
 ### Added
 
+- `checklein demo`: one command, nothing else to install (it runs in the Docker image as is). Starts a forward-auth server, a tiny echo app and an in-process proxy on loopback, sends the four demo cases (spoofed, signed, replayed, forged) and prints what the app received. Trusts only the public RFC 9421 test key; exits non-zero if a case misbehaves.
 - `SECURITY.md`: how to report a vulnerability privately, which versions get fixes, and what is in and out of scope.
 - `ADOPTERS.md`: a list organizations and projects running Checklein can add themselves to, linked from the README.
 - Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.

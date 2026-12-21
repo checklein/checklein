@@ -55,6 +55,14 @@ Prebuilt binaries for Linux (static, x86_64 and aarch64) and macOS (Apple silico
 
 ## Try it
 
+See it work in one command, with nothing else to install:
+
+```bash
+checklein demo    # or, from v0.4 on: docker run --rm ghcr.io/checklein/checklein:0.4 demo
+```
+
+It starts a forward-auth server, a tiny echo app and a proxy in one process on loopback, sends a spoofed agent, a signed agent, a replay and forged `Checklein-*` headers, and prints what the app received for each. It trusts only the public RFC 9421 test key.
+
 From a clone of the repo:
 
 ```bash
@@ -110,7 +118,7 @@ crates/checklein-webbotauth  Web Bot Auth adapter and the conformance-vector run
 crates/checklein-fetch       live key-directory fetching with SSRF guards and caching
 crates/checklein-mcp         MCP OAuth adapter (JWT access tokens, delegation) and its vector runner
 crates/checklein-interop     interop tests against Cloudflare's web-bot-auth crate
-crates/checklein-serve       forward-auth HTTP server behind `checklein serve`, and `selftest`
+crates/checklein-serve       forward-auth HTTP server behind `checklein serve`, `demo` and `selftest`
 crates/checklein-cli         the `checklein` binary
 vectors/                     conformance vectors, usable by any verifier
 examples/                    sample requests and trust list

@@ -162,6 +162,12 @@ enum Cmd {
         /// Host (and port) the request goes to, as the server sees it in `Host`.
         host: String,
     },
+    /// See it work with nothing else installed: starts a forward-auth server, a tiny
+    /// echo app and an in-process proxy on loopback, sends a spoofed agent, a signed
+    /// request, a replay and forged Checklein-* headers, and prints what the app received.
+    ///
+    /// Trusts only the public RFC 9421 test key. Exits non-zero if any case misbehaves.
+    Demo,
     /// Run every *.json conformance vector in a directory.
     Conformance { dir: PathBuf },
     /// Verify signatures and hash links of a receipt log, and its checkpoints if given.
@@ -467,6 +473,46 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
                 println!("{name}: {value}");
             }
             Ok(ExitCode::SUCCESS)
+        }
+
+        Cmd::Demo => {
+            let ck =
+                Checklein::new(checklein_serve::demo::resolver()?).adapter(WebBotAuth::default());
+            let steps = checklein_serve::demo::run(ck)?;
+            println!(
+                "Forward-auth server, echo app and proxy running in-process for {}.",
+                checklein_serve::demo::DEMO_HOST
+            );
+            println!("Only the public RFC 9421 test key is trusted (demo only).");
+            let mut failed = 0;
+            for (i, step) in steps.iter().enumerate() {
+                println!("\n== {}. {}", i + 1, step.title);
+                match &step.app_saw {
+                    None => println!("   proxy answered {}: blocked before the app", step.status),
+                    Some(saw) => {
+                        println!("   the app received:");
+                        for (name, value) in saw {
+                            println!("     {name}: {value}");
+                        }
+                    }
+                }
+                if step.ok {
+                    println!("   ok: {}", step.expect);
+                } else {
+                    failed += 1;
+                    println!("   UNEXPECTED: wanted {}", step.expect);
+                }
+            }
+            println!(
+                "\n{} of {} cases behaved as expected.",
+                steps.len() - failed,
+                steps.len()
+            );
+            Ok(if failed == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
         }
 
         Cmd::Conformance { dir } => {
