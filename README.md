@@ -38,7 +38,7 @@ It issues no identities, invents no new credential format, and does no KYC.
 | Docker image | Multi-stage build to a distroless, non-root image (about 55 MB) |
 | Live proxy demos | nginx, Traefik and Caddy verified end to end with `deploy/demo.sh` |
 | Conformance vectors | 16 Web Bot Auth vectors in `vectors/web-bot-auth/`, 22 MCP OAuth vectors in `vectors/mcp-oauth/` |
-| CLI | `verify`, `serve`, `selftest`, `conformance`, `verify-chain`, `trust-list sign/verify`, `keygen` |
+| CLI | `verify`, `serve`, `selftest`, `sign-test-request`, `conformance`, `verify-chain`, `trust-list sign/verify`, `keygen` |
 | Fuzzing | `cargo-fuzz` targets for every parser that sees untrusted input; runs weekly in CI |
 | Dependency checks | `cargo-deny` against [`deny.toml`](deny.toml): known vulnerabilities, yanked crates, licenses and sources; runs daily and on every pull request |
 
