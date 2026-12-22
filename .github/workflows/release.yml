@@ -148,6 +148,12 @@ jobs:
           path: dist
           pattern: bin-*
           merge-multiple: true
+      # Published as an asset; the maintainer copies it to the Homebrew tap.
+      - name: Generate Homebrew formula
+        run: |
+          (cd dist && shasum -a 256 -c ./*.sha256)
+          scripts/homebrew-formula.sh "${GITHUB_REF_NAME#v}" dist > checklein.rb
+          mv checklein.rb dist/
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
