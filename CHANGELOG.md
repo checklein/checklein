@@ -13,6 +13,7 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 - Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.
 - A conformance vector for MCP OAuth tokens with an unknown critical header extension (22 in total).
 - `checklein sign-test-request <host[:port]>`: prints Web Bot Auth headers signed now with the public RFC 9421 test key, for `curl -H @file`. `deploy/demo.sh` uses it (from `$CHECKLEIN`, `PATH` or cargo), so the demo no longer needs a Rust toolchain.
+- `checklein serve --inspect`: answers each request with a JSON diagnosis of its agent credentials (what was found, what verified, why not), for agent builders. Refuses proxies' forward-auth calls with 403, since it otherwise always answers 200. `ServeConfig` has a new `inspect` field.
 
 ### Removed
 

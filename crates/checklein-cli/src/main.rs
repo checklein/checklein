@@ -133,6 +133,14 @@ enum Cmd {
         /// OAuth Protected Resource Metadata URL (RFC 9728) advertised in 401 responses.
         #[arg(long)]
         resource_metadata: Option<String>,
+        /// Diagnose requests instead: answer each one with JSON saying which agent
+        /// credentials it carries, what verified and why not. Always answers 200, so
+        /// never point a proxy's forward-auth at it (such calls are refused with 403).
+        #[arg(
+            long,
+            conflicts_with_all = ["deny_on", "resource_metadata", "receipts", "receipt_key"]
+        )]
+        inspect: bool,
         #[command(flatten)]
         verifier: VerifierArgs,
     },
@@ -398,6 +406,7 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
             deny_on,
             quiet,
             resource_metadata,
+            inspect,
             verifier,
         } => {
             if let Some(url) = &resource_metadata
@@ -418,10 +427,12 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
                 deny_on,
                 access_log: !quiet,
                 resource_metadata,
+                inspect,
             };
             let running = checklein_serve::start(ck, cfg).map_err(|e| e.to_string())?;
             eprintln!(
-                "checklein forward-auth listening on http://{}",
+                "checklein {} listening on http://{}",
+                if inspect { "inspect" } else { "forward-auth" },
                 running.addr
             );
             running.join();

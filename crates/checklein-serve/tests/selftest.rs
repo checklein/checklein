@@ -44,6 +44,7 @@ fn server(trust_test_key: bool) -> checklein_serve::Running {
             deny_on: vec![],
             access_log: false,
             resource_metadata: None,
+            inspect: false,
         },
     )
     .unwrap()

@@ -137,6 +137,31 @@ docker run --rm ghcr.io/checklein/checklein:0.3 selftest --via https://staging.e
 
 The signed check uses the public RFC 9421 test key, so it reports SKIP unless that key is trusted (as in `examples/trust-list.json`). In production, SKIP is the correct result. Any FAIL exits non-zero, so `selftest` can run in a deploy pipeline.
 
+## Inspect an agent's requests
+
+Building an agent? Run Checklein in inspect mode and send the agent to it. Any path and method works:
+
+```bash
+checklein serve --inspect --trust-list examples/trust-list.json
+checklein sign-test-request 127.0.0.1:8787 > agent-headers.txt
+curl http://127.0.0.1:8787/ -H @agent-headers.txt
+```
+
+The answer is JSON. Start with `summary` and `notes`:
+
+| Field | What it says |
+| --- | --- |
+| `summary` | One sentence: verified, or the reason it was not |
+| `decision`, `assurance`, `operator`, `flags`, `verdict`, `evaluated_at` | The verdict a site with the same configuration would get |
+| `request` | The method, URL and User-Agent as Checklein saw them. A signature for another host or scheme fails, so compare the URL first |
+| `signatures` | Each HTTP signature found: label, tag, key ID, algorithm, validity and covered components |
+| `credentials` | One entry per credential checked: `valid` or `invalid`, with the reason, key provenance and warnings |
+| `notes` | What was sent but not checked (another signature tag, a missing `Signature` header, an `Authorization` header with no MCP configuration), and why assurance stopped at 1 |
+
+`Authorization` values and signature bytes are never repeated in the answer. Behind a TLS-terminating proxy, pass `X-Forwarded-Proto` (and `X-Forwarded-Host` if `Host` changes); without them the request counts as plain `http` to `Host`.
+
+**Never point a proxy's forward-auth at an inspect server.** It answers 200 whatever the verdict, which a proxy reads as "let it through". As a safeguard it answers 403 to any request with `X-Forwarded-Method`, `X-Forwarded-Uri`, `X-Original-Method`, `X-Original-URI` or `X-Original-URL`, which the nginx, Traefik and Caddy setups above send. A proxy that sends none of them is not caught. `--inspect` can't be combined with `--deny-on`, `--resource-metadata` or the receipt flags.
+
 ## Useful flags
 
 ```bash
