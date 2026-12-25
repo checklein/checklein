@@ -1,0 +1,30 @@
+# Every request to whoami goes through Checklein first (Traefik ForwardAuth).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: checklein
+  namespace: demo
+spec:
+  forwardAuth:
+    address: http://checklein.checklein.svc.cluster.local:8787/check
+    # Copy every Checklein-* response header onto the upstream request, overwriting
+    # client-sent copies (Checklein always sends all five).
+    authResponseHeadersRegex: "^Checklein-"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  namespace: demo
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: demo-checklein@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    # No host: the demo is reached via port-forward. Add `host:` for real sites.
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: whoami, port: {number: 80}}

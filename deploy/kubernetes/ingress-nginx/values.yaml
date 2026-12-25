@@ -1,0 +1,10 @@
+# helm install checklein deploy/helm/checklein -n checklein --create-namespace -f deploy/kubernetes/ingress-nginx/values.yaml
+# ingress-nginx's auth-url subrequest describes the original request only in
+# X-Original-URL and X-Original-Method; Host is Checklein's own service name, and the
+# client's X-Forwarded-* headers pass through untouched. So read X-Original-URL.
+forwarded: x-original-url
+networkPolicy:
+  from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx

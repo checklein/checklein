@@ -29,7 +29,7 @@ Items marked **(needs maintainer)** depend on a decision, an account or an outsi
 The public launch (blog post, Show HN, LinkedIn, standards and MCP communities) waits until a newcomer can succeed on the first try and at least one real user stands behind it. When every box below is ticked, the journal says **launch-ready** and the maintainer publishes the launch kit.
 
 - [x] **One-command first try:** `checklein demo` runs from the Docker image with no Rust toolchain (see the `checklein demo` item in Next)
-- [ ] **Kubernetes path:** the ingress-nginx example and the Helm chart are merged
+- [x] **Kubernetes path:** the Helm chart and the Traefik and ingress-nginx examples are merged, checked end to end on kind in CI
 - [ ] **Release:** v0.4.0 is published with both of the above (daily work prepares the release pull request; tagging is the maintainer's) **(needs maintainer: tag and release)**
 - [ ] **A real user:** at least one design partner runs Checklein in shadow mode, ideally willing to be named in `ADOPTERS.md` **(needs maintainer: outreach)**
 - [x] **No open bugs from early users:** no open issue labeled `bug` reported by someone outside the project
@@ -46,10 +46,12 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] `ADOPTERS.md`: a short list organizations and projects can add themselves to (name, link, how they use Checklein), linked from the README
 - [x] CLI: `checklein sign-test-request <host>`, moving the signing example into the binary so `deploy/demo.sh` and first tries need no Rust toolchain
 - [x] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
-- [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster **(needs maintainer: the community ingress-nginx controller was retired in March 2026 and gets no security fixes; choose ingress-nginx anyway, Gateway API or another controller, and install `kind` on the machine that runs daily work)**
-- [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI **(needs maintainer: install `helm` on the machine that runs daily work; the chart's ingress follows the choice above)**
+- [x] Kubernetes: examples for Traefik (ForwardAuth middleware, recommended) and ingress-nginx (`auth-url`; retired in March 2026, for clusters that still run it), with `deploy/kubernetes/kind.sh` checking each end to end on kind (`selftest --via` and the NetworkPolicy), in CI
+- [x] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, NetworkPolicy, config for trust lists and MCP, receipt key from a Secret; lint, render and guard-rail checks in CI (`scripts/test-helm-chart.sh`)
+- [ ] Kubernetes: Gateway API example once its external-auth filter (GEP-1494, experimental in Gateway API 1.6) is in a maintained implementation that runs on kind (Cilium 1.20 and agentgateway have it), checked by `kind.sh` like the others
+- [ ] Release workflow: publish the Helm chart to GHCR as an OCI artifact (`oci://ghcr.io/checklein/charts/checklein`) with each release, and install it from there in the docs
 - [x] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
-- [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it
+- [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`, the chart's `version` and `appVersion`, release notes that point to the `serve` security advisory) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it and publishes the advisory
 - [ ] After v0.4.0 is published: make `deploy/demo.sh` fall back to the 0.4 Docker image (not cargo) when no `checklein` is on `PATH`, so the demo needs only Docker
 - [x] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
 - [ ] Check that the CI `cargo publish --workspace --dry-run` job still passes once a version is on crates.io (it may refuse a version that already exists); switch it to `cargo package --workspace` if so

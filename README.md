@@ -83,7 +83,7 @@ curl -i http://127.0.0.1:8787/check -H "User-Agent: ChatGPT-User/1.0" \
   -H "X-Forwarded-Host: site.example" -H "X-Forwarded-Uri: /"
 ```
 
-Proxy configs (nginx, Traefik, Caddy) and Docker Compose demos are in [`deploy/`](deploy/README.md).
+Proxy configs (nginx, Traefik, Caddy) and Docker Compose demos are in [`deploy/`](deploy/README.md); Kubernetes (Helm chart, Traefik and ingress-nginx) is in [`deploy/kubernetes/`](deploy/kubernetes/README.md).
 
 Live checks against Cloudflare's public test deployment (network required):
 

@@ -1,0 +1,24 @@
+# Every request to whoami goes through Checklein first (ingress-nginx auth-url).
+#
+# The community ingress-nginx controller was retired in March 2026 and gets no
+# security fixes. This example is for clusters that still run it; prefer Traefik
+# (../traefik) or another maintained controller for new installs.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  namespace: demo
+  annotations:
+    nginx.ingress.kubernetes.io/auth-url: http://checklein.checklein.svc.cluster.local:8787/check
+    # Copied onto the upstream request; they replace any copies the client sent.
+    nginx.ingress.kubernetes.io/auth-response-headers: Checklein-Decision,Checklein-Assurance,Checklein-Operator,Checklein-Flags,Checklein-Verdict
+spec:
+  ingressClassName: nginx
+  rules:
+    # No host: the demo is reached via port-forward. Add `host:` for real sites.
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: whoami, port: {number: 80}}

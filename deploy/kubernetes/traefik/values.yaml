@@ -1,0 +1,9 @@
+# helm install checklein deploy/helm/checklein -n checklein --create-namespace -f deploy/kubernetes/traefik/values.yaml
+# Traefik's ForwardAuth writes X-Forwarded-Method, -Proto, -Host and -Uri.
+forwarded: x-forwarded
+networkPolicy:
+  from:
+    # The namespace Traefik runs in (k3s: kube-system, with app.kubernetes.io/name: traefik).
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik

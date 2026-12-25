@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Checks the Helm chart without a cluster: lint, render every example, and make sure
+# the guard rails refuse unsafe values. Needs helm.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+CHART=deploy/helm/checklein
+render() { helm template t "$CHART" "$@" >/dev/null; }
+fails=0
+ok() { echo "PASS  $1"; }
+bad() { echo "FAIL  $1"; fails=$((fails + 1)); }
+# check NAME CMD...: PASS if CMD succeeds.
+check() {
+  local name="$1"
+  shift
+  if "$@"; then ok "$name"; else bad "$name"; fi
+}
+has() { grep -q -- "$1" <<<"$out"; }
+
+check "helm lint --strict" helm lint --strict "$CHART" --quiet
+
+for v in deploy/kubernetes/*/values.yaml; do
+  check "renders with $v" render -f "$v"
+done
+
+trust="--set-json=trustLists={\"trust-list.json\":$(cat examples/trust-list.json)}"
+out=$(helm template t "$CHART" "$trust" --set 'denyOn={challenge}' --set fetch=true)
+for want in '--trust-list=/etc/checklein/trust-lists/trust-list.json' '--deny-on=challenge' \
+  '--forwarded=x-forwarded' 'readOnlyRootFilesystem: true' \
+  'automountServiceAccountToken: false' 'kind: NetworkPolicy'; do
+  check "renders $want" has "$want"
+done
+
+out=$(helm template t "$CHART" --set receipts.enabled=true --set receipts.keySecret=ck-receipts \
+  --set receipts.existingClaim=ck-log --set receipts.checkpoints.enabled=true \
+  --set receipts.checkpoints.existingClaim=ck-cp)
+check "renders receipts with checkpoints" has '--checkpoints='
+check "receipts use the Recreate strategy" has 'type: Recreate'
+
+refuse() {
+  local what="$1"
+  shift
+  if render "$@" 2>/dev/null; then bad "refuses $what"; else ok "refuses $what"; fi
+}
+refuse "an unknown forwarded mode" --set forwarded=auto
+refuse "receipts with two replicas" --set receipts.enabled=true --set receipts.keySecret=k --set replicaCount=2
+refuse "receipts without a signing key" --set receipts.enabled=true
+refuse "checkpoints without their own claim" --set receipts.enabled=true --set receipts.keySecret=k --set receipts.checkpoints.enabled=true
+refuse "an existing trust-list ConfigMap without file names" --set existingTrustListConfigMap=lists
+refuse "a NetworkPolicy that allows nobody" --set-json 'networkPolicy.from=[]'
+
+[ "$fails" -eq 0 ] || { echo "$fails check(s) failed"; exit 1; }
+echo "all chart checks passed"

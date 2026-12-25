@@ -1,0 +1,36 @@
+# Demo app: traefik/whoami echoes the request headers it receives, so you can see
+# the Checklein-* headers your ingress controller copied onto the request.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: whoami}
+  template:
+    metadata:
+      labels: {app: whoami}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.10
+          ports: [{containerPort: 80, name: http}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  selector: {app: whoami}
+  ports: [{port: 80, targetPort: http, name: http}]

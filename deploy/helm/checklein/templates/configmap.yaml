@@ -1,0 +1,25 @@
+{{- if or (and .Values.trustLists (not .Values.existingTrustListConfigMap)) .Values.mcpConfig }}
+{{- if and .Values.trustLists (not .Values.existingTrustListConfigMap) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "checklein.fullname" . }}-trust-lists
+  labels:
+    {{- include "checklein.labels" . | nindent 4 }}
+data:
+  {{- range $name, $list := .Values.trustLists }}
+  {{ $name }}: {{ if kindIs "string" $list }}{{ $list | quote }}{{ else }}{{ toJson $list | quote }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- if .Values.mcpConfig }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "checklein.fullname" . }}-mcp
+  labels:
+    {{- include "checklein.labels" . | nindent 4 }}
+data:
+  mcp-config.json: {{ toJson .Values.mcpConfig | quote }}
+{{- end }}
+{{- end }}

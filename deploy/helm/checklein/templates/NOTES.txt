@@ -1,0 +1,18 @@
+Checklein forward-auth is running at:
+
+  http://{{ include "checklein.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/check
+
+reading {{ .Values.forwarded }} headers{{ if eq .Values.forwarded "x-original-url" }} (ingress-nginx){{ else }} (Traefik, Caddy, nginx){{ end }}.
+{{- if .Values.networkPolicy.enabled }}
+Only pods matching networkPolicy.from can reach it; that must include your ingress controller.
+{{- end }}
+
+Wire your controller to it with the examples in deploy/kubernetes/, then check the
+whole path (exits non-zero on a misconfiguration):
+
+  checklein selftest --via http://<a host behind your ingress that echoes headers>/
+{{- if gt (int .Values.replicaCount) 1 }}
+
+Note: replicaCount is {{ .Values.replicaCount }}. Replay protection is per pod, so a replay sent to
+another pod within the signature's validity window is not detected.
+{{- end }}
