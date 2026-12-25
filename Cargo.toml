@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/checklein/checklein"
@@ -21,9 +21,9 @@ clap = { version = "4", features = ["derive"] }
 
 # Internal crates. Bump `version` here with `workspace.package.version` on release:
 # crates.io keeps the version and drops the path.
-checklein-core = { path = "crates/checklein-core", version = "0.3.0" }
-checklein-httpsig = { path = "crates/checklein-httpsig", version = "0.3.0" }
-checklein-webbotauth = { path = "crates/checklein-webbotauth", version = "0.3.0" }
-checklein-fetch = { path = "crates/checklein-fetch", version = "0.3.0" }
-checklein-mcp = { path = "crates/checklein-mcp", version = "0.3.0" }
-checklein-serve = { path = "crates/checklein-serve", version = "0.3.0" }
+checklein-core = { path = "crates/checklein-core", version = "0.4.0" }
+checklein-httpsig = { path = "crates/checklein-httpsig", version = "0.4.0" }
+checklein-webbotauth = { path = "crates/checklein-webbotauth", version = "0.4.0" }
+checklein-fetch = { path = "crates/checklein-fetch", version = "0.4.0" }
+checklein-mcp = { path = "crates/checklein-mcp", version = "0.4.0" }
+checklein-serve = { path = "crates/checklein-serve", version = "0.4.0" }

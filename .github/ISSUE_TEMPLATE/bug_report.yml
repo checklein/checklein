@@ -12,7 +12,7 @@ body:
     attributes:
       label: Checklein version
       description: Output of `checklein --version`, or the image tag
-      placeholder: checklein 0.3.0
+      placeholder: checklein 0.4.0
     validations:
       required: true
   - type: dropdown
