@@ -4,6 +4,14 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+
+- `checklein serve --forwarded ext-authz` (and the Helm chart's `forwarded: ext-authz`) for gateways that describe the original request only by the auth call itself: its method, `Host`, and the path after `/check`. This is what the Gateway API `ExternalAuth` filter sends over HTTP. Such gateways don't pass on the scheme and may drop the query, so signatures covering `@target-uri`, `@request-target`, `@query` or `@scheme` are reported as invalid in this mode rather than checked against a guess.
+
+### Changed
+
+- **Breaking (library):** `checklein_serve::reconstruct` also takes the auth call's method and target.
+
 ## [0.4.0] - 2026-12-25
 
 Kubernetes support (a Helm chart, with Traefik and ingress-nginx examples checked end to end in CI), a one-command demo, and a security fix for `checklein serve`.

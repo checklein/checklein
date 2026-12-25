@@ -15,7 +15,7 @@ client ──► ingress controller ──► your app (+ Checklein-* headers)
 | --- | --- | --- | --- |
 | **Traefik** (ForwardAuth middleware) | [`traefik/`](traefik/) | `forwarded: x-forwarded` | Recommended. Verified on kind. |
 | **ingress-nginx** (`auth-url` annotation) | [`ingress-nginx/`](ingress-nginx/) | `forwarded: x-original-url` | Verified on kind. The community controller was [retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and gets no security fixes: use this only where it already runs. |
-| **Gateway API** | | | Not yet. The standard external-auth filter ([GEP-1494](https://github.com/kubernetes-sigs/gateway-api/issues/1494)) is still experimental; implementation-specific policies (Envoy Gateway, Cilium) work differently per controller. On the roadmap. |
+| **Gateway API** (`ExternalAuth` filter) | | `forwarded: ext-authz` | No example yet; on the roadmap. The standard filter ([GEP-1494](https://github.com/kubernetes-sigs/gateway-api/issues/1494)) is still experimental. Use `protocol: HTTP` and `path: /check` (needs a release after 0.4.0), and read [what this mode can't check](../README.md#which-forwarding-headers-checklein-reads). |
 
 `forwarded` matters for security. Each controller writes a different set of headers describing the original request and passes the client's other headers through untouched; Checklein must read only the controller's. With the wrong setting every request is refused (it fails closed), and `checklein selftest --via` says so. See [Which forwarding headers Checklein reads](../README.md#which-forwarding-headers-checklein-reads).
 
@@ -39,7 +39,7 @@ It trusts only the public RFC 9421 test key, so it is a demo, not a configuratio
      -f my-values.yaml
    ```
 
-   The chart isn't published to a registry yet; install it from a checkout. Its default image is the Checklein release matching the chart (`appVersion`); until v0.4.0 is released, build the image from this checkout and set `image.repository` / `image.tag`.
+   The chart isn't published to a registry yet; install it from a checkout. Its default image is the Checklein release matching the chart (`appVersion`). To run unreleased changes, build the image from this checkout and set `image.repository` / `image.tag`.
 
 2. **Wire the controller** to `http://checklein.checklein.svc.cluster.local:8787/check`, as in [`traefik/ingress.yaml`](traefik/ingress.yaml) (a Middleware referenced by your Ingress) or [`ingress-nginx/ingress.yaml`](ingress-nginx/ingress.yaml) (two annotations on your Ingress). Copy all five `Checklein-*` response headers onto the upstream request, so client-sent copies are replaced.
 
@@ -55,7 +55,7 @@ All values with comments are in [`values.yaml`](../helm/checklein/values.yaml). 
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `forwarded` | `x-forwarded` | Headers your controller writes: `x-forwarded` (Traefik) or `x-original-url` (ingress-nginx). |
+| `forwarded` | `x-forwarded` | Headers your controller writes: `x-forwarded` (Traefik), `x-original-url` (ingress-nginx) or `ext-authz` (Gateway API `ExternalAuth` over HTTP). |
 | `trustLists` | `{}` | Trust lists by file name: a JSON object (unsigned) or a string (signed `.jws`). Or `existingTrustListConfigMap` with `existingTrustListFiles`. |
 | `trustListKeys`, `requireSignedTrustLists` | `[]`, `false` | Publisher keys signed lists must verify against. |
 | `denyOn` | `[]` | Decisions to block besides `deny` (for example `[challenge]`). Empty is shadow mode: report, don't block. |

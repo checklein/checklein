@@ -17,6 +17,7 @@ replicaCount: 1
 # through untouched.
 #   x-forwarded:    Traefik ForwardAuth, Caddy forward_auth, nginx as in deploy/nginx
 #   x-original-url: ingress-nginx (auth-url annotation)
+#   ext-authz:      Gateway API ExternalAuth filter over HTTP, with `path: /check`
 # `checklein selftest --via` fails if this is wrong.
 forwarded: x-forwarded
 

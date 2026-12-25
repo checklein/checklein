@@ -2,7 +2,7 @@ Checklein forward-auth is running at:
 
   http://{{ include "checklein.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/check
 
-reading {{ .Values.forwarded }} headers{{ if eq .Values.forwarded "x-original-url" }} (ingress-nginx){{ else }} (Traefik, Caddy, nginx){{ end }}.
+reading {{ .Values.forwarded }} {{ if eq .Values.forwarded "ext-authz" }}calls (Gateway API ExternalAuth over HTTP){{ else if eq .Values.forwarded "x-original-url" }}headers (ingress-nginx){{ else }}headers (Traefik, Caddy, nginx){{ end }}.
 {{- if .Values.networkPolicy.enabled }}
 Only pods matching networkPolicy.from can reach it; that must include your ingress controller.
 {{- end }}

@@ -14,8 +14,14 @@ fuzz_target!(|data: &[u8]| {
         .filter_map(|l| l.split_once(':'))
         .map(|(n, v)| (n.trim().to_string(), v.trim().to_string()))
         .collect();
-    for mode in [Forwarded::XForwarded, Forwarded::XOriginalUrl] {
-        let Ok(req) = reconstruct(&headers, mode) else {
+    // For ext-authz, the auth call's own path is input too.
+    let target = text.lines().next().unwrap_or("");
+    for mode in [
+        Forwarded::XForwarded,
+        Forwarded::XOriginalUrl,
+        Forwarded::ExtAuthz,
+    ] {
+        let Ok(req) = reconstruct("GET", target, &headers, mode) else {
             continue;
         };
         assert!(req.request_target().starts_with('/'));

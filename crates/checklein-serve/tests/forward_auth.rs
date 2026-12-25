@@ -134,6 +134,25 @@ fn ingress_nginx(req: &RequestView, client_extra: &[(&str, &str)]) -> Vec<(Strin
     h
 }
 
+/// What a Gateway API `ExternalAuth` filter (`protocol: HTTP`, `path: /check`) sends:
+/// the original Host, and only the client headers the filter allows.
+fn ext_authz(req: &RequestView) -> Vec<(String, String)> {
+    let allowed = [
+        "user-agent",
+        "signature",
+        "signature-input",
+        "signature-agent",
+    ];
+    let mut h = vec![("Host".into(), req.authority.clone())];
+    h.extend(
+        req.headers()
+            .iter()
+            .filter(|(n, _)| allowed.contains(&n.as_str()))
+            .cloned(),
+    );
+    h
+}
+
 fn request_of(v: &Vector) -> RequestView {
     RequestView::parse_http1(&v.request, "https").unwrap()
 }
@@ -200,6 +219,44 @@ fn signature_for_another_host_is_not_accepted_via_forged_forwarding_headers() {
     srv.shutdown();
 }
 
+#[test]
+fn ext_authz_signed_agent_is_allowed_only_for_its_own_host() {
+    let v = vector("valid-trusted-dictionary-form");
+    let mut req = request_of(&v);
+    let srv = server_with(&v, vec![], Forwarded::ExtAuthz);
+    let r = send(srv.addr, "/check/", &ext_authz(&req));
+    assert_eq!(r.status, 200);
+    assert_eq!(r.headers["checklein-decision"], "allow");
+    assert_eq!(r.headers["checklein-assurance"], "2");
+    req.authority = "other-site.example".into();
+    let r = send(srv.addr, "/check/", &ext_authz(&req));
+    assert_eq!(r.headers["checklein-assurance"], "0", "{:?}", r.headers);
+    // Without the /check prefix it is not an ext-authz call.
+    assert_eq!(send(srv.addr, "/", &ext_authz(&req)).status, 400);
+    srv.shutdown();
+}
+
+/// The filter drops the query and scheme, so a signature over the full URL can't be
+/// checked: accepting it would also accept the same signature with a query added.
+#[test]
+fn ext_authz_refuses_signatures_over_the_full_url() {
+    let v = vector("valid-target-uri-instead-of-authority");
+    let req = request_of(&v);
+    let xf = server_for(&v, vec![]);
+    let r = send(xf.addr, "/check", &traefik(&req));
+    assert_eq!(r.headers["checklein-decision"], "allow", "valid elsewhere");
+    xf.shutdown();
+    let srv = server_with(&v, vec![], Forwarded::ExtAuthz);
+    let r = send(
+        srv.addr,
+        &format!("/check{}", req.request_target()),
+        &ext_authz(&req),
+    );
+    assert_eq!(r.headers["checklein-assurance"], "0", "{:?}", r.headers);
+    assert_ne!(r.headers["checklein-decision"], "allow");
+    srv.shutdown();
+}
+
 /// A proxy set up for the other mode is refused (400), never verified against
 /// headers that may come from the client.
 #[test]
@@ -215,6 +272,9 @@ fn wrong_forwarded_mode_is_refused() {
     let xo = server_with(&v, vec![], Forwarded::XOriginalUrl);
     assert_eq!(send(xo.addr, "/check", &traefik(&req)).status, 400);
     xo.shutdown();
+    let xf = server_with(&v, vec![], Forwarded::XForwarded);
+    assert_eq!(send(xf.addr, "/check/", &ext_authz(&req)).status, 400);
+    xf.shutdown();
 }
 
 #[test]

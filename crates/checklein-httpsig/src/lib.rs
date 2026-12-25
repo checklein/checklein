@@ -24,6 +24,8 @@ pub enum HttpSigError {
     MissingSignature(String),
     #[error("covered component {0:?} is not present on the request")]
     MissingComponent(String),
+    #[error("covered component {0:?} cannot be checked: the proxy did not pass on the full URL")]
+    UnknownTarget(String),
     #[error("covered component {0:?} is listed twice")]
     DuplicateComponent(String),
     #[error("unsupported component or parameter: {0}")]
@@ -223,6 +225,14 @@ fn component_value(req: &RequestView, c: &Component) -> Result<String, HttpSigEr
         if c.key.is_some() {
             return Err(HttpSigError::Unsupported(c.identifier()));
         }
+        if req.target_incomplete()
+            && matches!(
+                c.name.as_str(),
+                "@scheme" | "@target-uri" | "@request-target" | "@query"
+            )
+        {
+            return Err(HttpSigError::UnknownTarget(c.name.clone()));
+        }
         return Ok(match c.name.as_str() {
             "@method" => req.method.clone(),
             "@authority" => req.authority.clone(),
@@ -411,6 +421,27 @@ mod tests {
             parse_signatures(&sf),
             Err(HttpSigError::Unsupported(_))
         ));
+    }
+
+    #[test]
+    fn incomplete_target_fails_components_that_depend_on_it() {
+        let req = RequestView::new("GET", "https", "a.example", "/p?q=1").with_incomplete_target();
+        for name in ["@scheme", "@target-uri", "@request-target", "@query"] {
+            assert_eq!(
+                component_value(&req, &Component::new(name).unwrap()),
+                Err(HttpSigError::UnknownTarget(name.into()))
+            );
+        }
+        for (name, want) in [
+            ("@method", "GET"),
+            ("@authority", "a.example"),
+            ("@path", "/p"),
+        ] {
+            assert_eq!(
+                component_value(&req, &Component::new(name).unwrap()).unwrap(),
+                want
+            );
+        }
     }
 
     #[test]

@@ -1,5 +1,5 @@
-{{- if not (has .Values.forwarded (list "x-forwarded" "x-original-url")) }}
-{{- fail (printf "forwarded must be x-forwarded or x-original-url, got %q" .Values.forwarded) }}
+{{- if not (has .Values.forwarded (list "x-forwarded" "x-original-url" "ext-authz")) }}
+{{- fail (printf "forwarded must be x-forwarded, x-original-url or ext-authz, got %q" .Values.forwarded) }}
 {{- end }}
 {{- if and .Values.receipts.enabled (gt (int .Values.replicaCount) 1) }}
 {{- fail "receipts.enabled needs replicaCount: 1 (one hash-chained log per writer)" }}
