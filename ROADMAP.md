@@ -2,7 +2,7 @@
 
 Checklein moves forward a little every day: one small, tested change per day, opened as a pull request for the maintainer to review and merge. This file is the plan that daily work follows. It is revised as the project learns: items get split, reordered, added or dropped.
 
-**Current release:** v0.3.0 (Web Bot Auth, MCP OAuth with L3 delegation, signed trust lists, receipt checkpoints, forward-auth server, Docker image).
+**Current release:** v0.4.0 (Web Bot Auth, MCP OAuth with L3 delegation, signed trust lists, receipt checkpoints, forward-auth server, Docker image, Helm chart for Kubernetes, `checklein demo`, Homebrew formula).
 
 ## How daily work picks and lands a change
 
@@ -51,7 +51,7 @@ Ordered by priority. Each item is meant to fit one day.
 - [ ] Kubernetes: Gateway API example once its external-auth filter (GEP-1494, experimental in Gateway API 1.6) is in a maintained implementation that runs on kind (Cilium 1.20 and agentgateway have it), checked by `kind.sh` like the others
 - [ ] Release workflow: publish the Helm chart to GHCR as an OCI artifact (`oci://ghcr.io/checklein/charts/checklein`) with each release, and install it from there in the docs
 - [x] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
-- [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`, the chart's `version` and `appVersion`, release notes that point to the `serve` security advisory) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it and publishes the advisory
+- [x] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`, the chart's `version` and `appVersion`, release notes that point to the `serve` security advisory) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it and publishes the advisory
 - [ ] After v0.4.0 is published: make `deploy/demo.sh` fall back to the 0.4 Docker image (not cargo) when no `checklein` is on `PATH`, so the demo needs only Docker
 - [x] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
 - [ ] Check that the CI `cargo publish --workspace --dry-run` job still passes once a version is on crates.io (it may refuse a version that already exists); switch it to `cargo package --workspace` if so
