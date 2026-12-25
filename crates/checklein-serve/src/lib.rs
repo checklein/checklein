@@ -16,6 +16,7 @@
 //! nothing else, can reach (the default is 127.0.0.1).
 
 pub mod demo;
+pub mod inspect;
 pub mod selftest;
 
 use std::io;
@@ -37,6 +38,9 @@ pub struct ServeConfig {
     /// invalid bearer tokens answer `401` with a `WWW-Authenticate` header pointing
     /// OAuth/MCP clients to it.
     pub resource_metadata: Option<String>,
+    /// Diagnose requests sent here instead of answering a proxy (see [`inspect`]).
+    /// Such a server must never be used for forward-auth.
+    pub inspect: bool,
 }
 
 impl Default for ServeConfig {
@@ -47,6 +51,7 @@ impl Default for ServeConfig {
             deny_on: Vec::new(),
             access_log: true,
             resource_metadata: None,
+            inspect: false,
         }
     }
 }
@@ -227,6 +232,15 @@ fn handle(ck: &Checklein, cfg: &ServeConfig, req: tiny_http::Request) {
     let path = req.url().split('?').next().unwrap_or("/");
     if path == "/healthz" {
         let _ = req.respond(tiny_http::Response::from_string("ok"));
+        return;
+    }
+    if cfg.inspect {
+        let out = inspect::inspect(ck, req.method().as_str(), req.url(), &header_pairs(&req));
+        if cfg.access_log {
+            // Path only: agents under test may put anything in a query string.
+            eprintln!("inspect {} {path} -> {}", req.method(), out.status);
+        }
+        respond(req, &out);
         return;
     }
     let out = match reconstruct(&header_pairs(&req)) {

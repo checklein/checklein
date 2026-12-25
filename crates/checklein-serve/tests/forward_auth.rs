@@ -36,6 +36,7 @@ fn server_for(v: &Vector, deny_on: Vec<Decision>) -> Running {
             deny_on,
             access_log: false,
             resource_metadata: None,
+            inspect: false,
         },
     )
     .unwrap()
@@ -238,6 +239,7 @@ fn mcp_server() -> Running {
             deny_on: vec![],
             access_log: false,
             resource_metadata: Some(PRM.into()),
+            inspect: false,
         },
     )
     .unwrap()

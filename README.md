@@ -35,6 +35,7 @@ It issues no identities, invents no new credential format, and does no KYC.
 | Signed, hash-chained receipts | Compact JWS (EdDSA); `verify-chain` detects edits and dropped entries |
 | Receipt checkpoints | `--checkpoints FILE --checkpoint-every N`: signed checkpoints on separate storage; `verify-chain --checkpoints` detects a log cut short or rewritten |
 | Forward-auth server (`serve`) | For nginx `auth_request`, Traefik `ForwardAuth`, Caddy `forward_auth`: answers 200 or 403 with `Checklein-*` headers. See [`deploy/`](deploy/README.md) |
+| Inspect mode (`serve --inspect`) | Answers each request with JSON: which agent credentials it carries, what verified and why not. For agent builders; not for forward-auth. See [`deploy/`](deploy/README.md#inspect-an-agents-requests) |
 | Docker image | Multi-stage build to a distroless, non-root image (about 55 MB) |
 | Live proxy demos | nginx, Traefik and Caddy verified end to end with `deploy/demo.sh` |
 | Conformance vectors | 16 Web Bot Auth vectors in `vectors/web-bot-auth/`, 22 MCP OAuth vectors in `vectors/mcp-oauth/` |

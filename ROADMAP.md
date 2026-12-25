@@ -58,6 +58,8 @@ Ordered by priority. Each item is meant to fit one day.
 - [ ] Homebrew tap so `brew install checklein/tap/checklein` works **(needs maintainer: create the checklein/homebrew-tap repository)**
 - [ ] After the tap exists: publish each release's `checklein.rb` to it from the release workflow, and add `brew install` to the README **(needs maintainer: a token that can write to the tap)**
 - [ ] `serve`: an inspect mode that answers with a readable diagnosis of the request's agent credentials (JSON and a simple HTML page: what was found, what verified, why not), the building block for the hosted service below
+  - [x] JSON diagnosis: `checklein serve --inspect`
+  - [ ] Simple HTML page of the same diagnosis for browsers (chosen by `Accept`), with every value from the request escaped
 - [ ] Hosted "check my agent" service: agent builders point their agent at it and see what a site would see **(needs maintainer: domain, hosting and abuse limits)**
 - [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
 - [ ] Interop tests: update the `web-bot-auth` dev-dependency from 0.7 to the current release, and drop the RUSTSEC-2026-0620 entry from `deny.toml` if it no longer pulls in `curve25519-dalek` 4
