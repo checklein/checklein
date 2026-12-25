@@ -28,7 +28,7 @@ Items marked **(needs maintainer)** depend on a decision, an account or an outsi
 
 The public launch (blog post, Show HN, LinkedIn, standards and MCP communities) waits until a newcomer can succeed on the first try and at least one real user stands behind it. When every box below is ticked, the journal says **launch-ready** and the maintainer publishes the launch kit.
 
-- [ ] **One-command first try:** `checklein demo` runs from the Docker image with no Rust toolchain (see the `checklein demo` item in Next)
+- [x] **One-command first try:** `checklein demo` runs from the Docker image with no Rust toolchain (see the `checklein demo` item in Next)
 - [ ] **Kubernetes path:** the ingress-nginx example and the Helm chart are merged
 - [ ] **Release:** v0.4.0 is published with both of the above (daily work prepares the release pull request; tagging is the maintainer's) **(needs maintainer: tag and release)**
 - [ ] **A real user:** at least one design partner runs Checklein in shadow mode, ideally willing to be named in `ADOPTERS.md` **(needs maintainer: outreach)**
@@ -48,7 +48,7 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] CLI: `checklein demo`: one command in the Docker image that starts a forward-auth server and a tiny echo app in-process, sends the four demo cases, and prints what the app received (spoofed, signed, replayed, forged)
 - [ ] Kubernetes: ingress-nginx example (`auth-url` and `auth-response-headers` annotations) with a Deployment and Service for `checklein serve`, verified on a local kind cluster **(needs maintainer: the community ingress-nginx controller was retired in March 2026 and gets no security fixes; choose ingress-nginx anyway, Gateway API or another controller, and install `kind` on the machine that runs daily work)**
 - [ ] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, config for trust lists and MCP, receipt key from a Secret; `helm lint` and `helm template` in CI **(needs maintainer: install `helm` on the machine that runs daily work; the chart's ingress follows the choice above)**
-- [ ] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
+- [x] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
 - [ ] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it
 - [ ] After v0.4.0 is published: make `deploy/demo.sh` fall back to the 0.4 Docker image (not cargo) when no `checklein` is on `PATH`, so the demo needs only Docker
 - [x] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI

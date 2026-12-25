@@ -26,3 +26,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo publish --workspace --dry-run --locked
+
+  # The one-command first try is `docker run ... demo`: build the image exactly as
+  # the release does and play the four demo cases in it. `checklein demo` exits
+  # non-zero when a case misbehaves, so a broken image or demo fails here.
+  docker-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t checklein:ci .
+      - run: docker run --rm --network none checklein:ci demo
