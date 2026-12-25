@@ -18,6 +18,36 @@ jobs:
       - run: cargo run -q -p checklein-cli -- conformance vectors/web-bot-auth
       - run: cargo run -q -p checklein-cli -- conformance vectors/mcp-oauth
 
+  # The release workflow generates a Homebrew formula. Test the generator, then
+  # generate the formula of the latest published release and install it from a
+  # throwaway local tap, so a formula Homebrew rejects is found before a release.
+  homebrew:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-homebrew-formula.sh
+      - name: Install the latest release from its formula
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --pattern '*.tar.gz.sha256' --dir dist
+          brew tap-new --no-git checklein/ci
+          formula="$(brew --repository checklein/ci)/Formula/checklein.rb"
+          scripts/homebrew-formula.sh "${tag#v}" dist > "$formula"
+          brew style "$formula"
+          brew install checklein/ci/checklein
+          brew test checklein/ci/checklein
+
   # Every published crate must package and build on its own, as crates.io will
   # build it: with only versioned dependencies and without the workspace's tests.
   package:

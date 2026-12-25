@@ -54,8 +54,9 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] Prepare the crates for crates.io: package metadata, a README per published crate, `cargo publish --dry-run` in CI
 - [ ] Check that the CI `cargo publish --workspace --dry-run` job still passes once a version is on crates.io (it may refuse a version that already exists); switch it to `cargo package --workspace` if so
 - [ ] Publish the crates to crates.io so `cargo install checklein-cli` works **(needs maintainer: crate names and ownership)**
-- [ ] Release workflow: generate a Homebrew formula (version, URLs and checksums of the macOS and Linux binaries) as a release asset
+- [x] Release workflow: generate a Homebrew formula (version, URLs and checksums of the macOS and Linux binaries) as a release asset
 - [ ] Homebrew tap so `brew install checklein/tap/checklein` works **(needs maintainer: create the checklein/homebrew-tap repository)**
+- [ ] After the tap exists: publish each release's `checklein.rb` to it from the release workflow, and add `brew install` to the README **(needs maintainer: a token that can write to the tap)**
 - [ ] `serve`: an inspect mode that answers with a readable diagnosis of the request's agent credentials (JSON and a simple HTML page: what was found, what verified, why not), the building block for the hosted service below
 - [ ] Hosted "check my agent" service: agent builders point their agent at it and see what a site would see **(needs maintainer: domain, hosting and abuse limits)**
 - [ ] CI: build with the minimum supported Rust version (1.95) so `rust-version` stays true
