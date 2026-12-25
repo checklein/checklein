@@ -36,13 +36,13 @@ A proxy describes the original request in headers it writes itself, and passes e
 | `--forwarded` | Reads (all required) | Proxies |
 | --- | --- | --- |
 | `x-forwarded` (default) | `X-Forwarded-Method`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Uri` | Traefik `ForwardAuth`, Caddy `forward_auth`, nginx `auth_request` as in [`nginx/nginx.conf`](nginx/nginx.conf) |
-| `x-original-url` | `X-Original-URL` (absolute), `X-Original-Method` | Kubernetes ingress-nginx (`auth-url` annotation) |
+| `x-original-url` | `X-Original-URL` (absolute), `X-Original-Method` | Kubernetes ingress-nginx (`auth-url`) |
 
 The other set is ignored, and so is `Host`. A missing header is refused with 400 rather than guessed. Every remaining header is treated as part of the original request; Web Bot Auth reads `Signature`, `Signature-Input` and `Signature-Agent` from them. Bodies are not forwarded, so a signature covering `Content-Digest` cannot be checked in this mode.
 
 **Why this matters:** if Checklein read a header the proxy doesn't write, a client could set it and choose the host or path a signature is checked against, for example to replay a trusted agent's signature made for another site. `checklein selftest --via` tries exactly that and fails if it works.
 
-**Trust boundary:** forwarding headers are believed as sent. Expose `checklein serve` only to the proxy: the default `--listen` is `127.0.0.1:8787`, and in Docker keep the port off the public network.
+**Trust boundary:** forwarding headers are believed as sent. Expose `checklein serve` only to the proxy: the default `--listen` is `127.0.0.1:8787`, in Docker keep the port off the public network, and in Kubernetes use the chart's NetworkPolicy.
 
 ## Examples
 
@@ -51,6 +51,8 @@ The other set is ignored, and so is `Host`. A missing header is refused with 400
 | nginx 1.27 | [`nginx/nginx.conf`](nginx/nginx.conf), [`nginx/compose.yml`](nginx/compose.yml) | Yes: all four demo cases |
 | Traefik v3.5 | [`traefik/dynamic.yml`](traefik/dynamic.yml), [`traefik/compose.yml`](traefik/compose.yml) | Yes: all four demo cases, plus a 403 with `--deny-on challenge` |
 | Caddy 2.10 | [`caddy/Caddyfile`](caddy/Caddyfile), [`caddy/compose.yml`](caddy/compose.yml) | Yes: all four demo cases |
+
+On Kubernetes, use the Helm chart with the Traefik or ingress-nginx examples in [`kubernetes/`](kubernetes/README.md).
 
 The Traefik example uses the file provider rather than Docker labels. It works outside Docker, and it avoids Traefik v3.5's Docker provider failing against Docker Engine 29 (API version mismatch).
 

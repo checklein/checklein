@@ -15,6 +15,8 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 - Dependency checks in CI (`cargo-deny`, policy in `deny.toml`), daily and on every pull request: known vulnerabilities, yanked crates, licenses and sources.
 - A conformance vector for MCP OAuth tokens with an unknown critical header extension (22 in total).
 - `checklein sign-test-request <host[:port]>`: prints Web Bot Auth headers signed now with the public RFC 9421 test key, for `curl -H @file`. `deploy/demo.sh` uses it (from `$CHECKLEIN`, `PATH` or cargo), so the demo no longer needs a Rust toolchain.
+- Kubernetes: a Helm chart (`deploy/helm/checklein`) for `checklein serve`: trust lists and MCP config from values or a ConfigMap, receipts with the signing seed from a Secret, a NetworkPolicy so only the ingress controller can reach it, and a hardened pod (non-root, read-only root filesystem, no capabilities, no service-account token). It refuses unsafe values, such as receipts with more than one replica.
+- Kubernetes examples for Traefik (ForwardAuth middleware) and ingress-nginx (`auth-url`), and `deploy/kubernetes/kind.sh`, which installs a controller, the chart and a demo app on a kind cluster and checks the whole path with `checklein selftest --via` and the NetworkPolicy. CI runs it for both controllers, plus `scripts/test-helm-chart.sh` (lint, render, guard rails).
 - `checklein serve --inspect`: answers each request with a JSON diagnosis of its agent credentials (what was found, what verified, why not), for agent builders. Refuses proxies' forward-auth calls with 403, since it otherwise always answers 200. `ServeConfig` has a new `inspect` field.
 
 ### Changed

@@ -1,0 +1,13 @@
+apiVersion: v2
+name: checklein
+description: Checklein forward-auth server (checklein serve) for Kubernetes ingress controllers. Verifies AI agent credentials and tells your app who is calling.
+type: application
+# Chart and app versions move together with Checklein releases.
+version: 0.4.0
+appVersion: "0.4.0"
+home: https://github.com/checklein/checklein
+sources:
+  - https://github.com/checklein/checklein
+keywords: [ai-agents, web-bot-auth, forward-auth, mcp, oauth]
+annotations:
+  artifacthub.io/license: Apache-2.0

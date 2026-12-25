@@ -66,3 +66,29 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t checklein:ci .
       - run: docker run --rm --network none checklein:ci demo
+
+  # The Helm chart without a cluster: lint, render every example, and refuse unsafe
+  # values (see the script).
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: helm version --short
+      - run: scripts/test-helm-chart.sh
+
+  # The Kubernetes path end to end: a kind cluster, the ingress controller, the chart
+  # (image built from this checkout) and the demo app, then `checklein selftest --via`
+  # through the controller and a NetworkPolicy check. kind, kubectl and helm come
+  # with the runner image.
+  kubernetes:
+    strategy:
+      fail-fast: false
+      matrix:
+        controller: [traefik, ingress-nginx]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: kind version && kubectl version --client && helm version --short
+      - run: deploy/kubernetes/kind.sh ${{ matrix.controller }}
+        env:
+          CHECKLEIN: docker run --rm --network host checklein:e2e

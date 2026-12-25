@@ -1,0 +1,126 @@
+# Checklein forward-auth server. Point your ingress controller's forward/external
+# auth at http://<release>.<namespace>.svc:8787/check (see deploy/kubernetes/).
+
+image:
+  repository: ghcr.io/checklein/checklein
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Replay protection is in memory, per pod: with more than one replica, a signed
+# request replayed to another pod within its validity window is not recognized as
+# a replay. Keep 1 until a shared replay store exists (roadmap: Redis, help wanted).
+replicaCount: 1
+
+# Which headers your ingress controller writes to describe the original request.
+# Checklein reads only these, because controllers pass the client's other headers
+# through untouched.
+#   x-forwarded:    Traefik ForwardAuth, Caddy forward_auth, nginx as in deploy/nginx
+#   x-original-url: ingress-nginx (auth-url annotation)
+# `checklein selftest --via` fails if this is wrong.
+forwarded: x-forwarded
+
+# Also answer 403 for these decisions: challenge, rate-limit, pass, step-up.
+# Empty: only `deny` is blocked; the app sees every other verdict in Checklein-*
+# headers and decides (shadow mode).
+denyOn: []
+
+# Trust lists, by file name. A value is either a JSON object (an unsigned list) or a
+# string holding a signed list (`.jws`, verified against trustListKeys). Earlier
+# names take precedence (alphabetical order).
+trustLists: {}
+#  operators.json:
+#    version: 1
+#    operators:
+#      - id: https://signature-agent.test
+#        keys: [...]
+# Or use an existing ConfigMap instead of trustLists, naming the keys to load (in
+# precedence order).
+existingTrustListConfigMap: ""
+existingTrustListFiles: []
+# Publisher keys (base64url Ed25519) that signed trust lists must verify against.
+trustListKeys: []
+requireSignedTrustLists: false
+
+# Fetch unknown operators' key directories live (HTTPS, public addresses only).
+# Keys found this way stay at assurance 1. Needs egress to the internet.
+fetch: false
+
+# MCP OAuth: verify `Authorization: Bearer` access tokens (JSON config, see
+# examples/mcp-config.json). Empty: off.
+mcpConfig: {}
+# OAuth Protected Resource Metadata URL (RFC 9728) advertised in 401 responses.
+resourceMetadata: ""
+# Require a user-delegated token (assurance 3); weaker requests get 401.
+requireDelegation: false
+
+receipts:
+  # Append a signed, hash-chained receipt per decision. Needs exactly one replica.
+  enabled: false
+  # Relying-party identifier recorded in receipts.
+  rp: "urn:checklein:local"
+  # Existing Secret holding the 32-byte receipt-signing seed as hex
+  # (`checklein keygen`), under the key below.
+  keySecret: ""
+  keySecretKey: receipt-key.hex
+  # Where the receipt log lives. Without a claim, an emptyDir: lost on restart.
+  existingClaim: ""
+  # Signed checkpoints, on other storage than the log, so a log cut short is
+  # detected. Needs its own claim.
+  checkpoints:
+    enabled: false
+    existingClaim: ""
+    every: 100
+
+# Per-request access log on stderr.
+accessLog: true
+workers: 4
+
+# Anything else `checklein serve` accepts (pins, directories, ...), with
+# extraVolumes / extraVolumeMounts for the files they name.
+extraArgs: []
+extraVolumes: []
+extraVolumeMounts: []
+
+service:
+  type: ClusterIP
+  port: 8787
+
+# Checklein trusts forwarding headers, so only the ingress controller may reach it.
+# Allow your controller's namespace (and pod labels, if it shares one).
+networkPolicy:
+  enabled: true
+  from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]

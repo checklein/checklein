@@ -1,0 +1,171 @@
+{{- if not (has .Values.forwarded (list "x-forwarded" "x-original-url")) }}
+{{- fail (printf "forwarded must be x-forwarded or x-original-url, got %q" .Values.forwarded) }}
+{{- end }}
+{{- if and .Values.receipts.enabled (gt (int .Values.replicaCount) 1) }}
+{{- fail "receipts.enabled needs replicaCount: 1 (one hash-chained log per writer)" }}
+{{- end }}
+{{- if and .Values.receipts.enabled (not .Values.receipts.keySecret) }}
+{{- fail "receipts.enabled needs receipts.keySecret: a Secret holding the signing seed (checklein keygen)" }}
+{{- end }}
+{{- if and .Values.receipts.checkpoints.enabled (not .Values.receipts.checkpoints.existingClaim) }}
+{{- fail "receipts.checkpoints.enabled needs receipts.checkpoints.existingClaim, on other storage than the log" }}
+{{- end }}
+{{- if and .Values.existingTrustListConfigMap (not .Values.existingTrustListFiles) }}
+{{- fail "existingTrustListConfigMap needs existingTrustListFiles: the keys to load, in precedence order" }}
+{{- end }}
+{{- $trustCM := include "checklein.trustListConfigMap" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "checklein.fullname" . }}
+  labels:
+    {{- include "checklein.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  {{- if .Values.receipts.enabled }}
+  strategy:
+    # Never two writers on the receipt log.
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "checklein.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "checklein.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: checklein
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - serve
+            - --listen=0.0.0.0:8787
+            - --workers={{ .Values.workers }}
+            - --forwarded={{ .Values.forwarded }}
+            {{- if not .Values.accessLog }}
+            - --quiet
+            {{- end }}
+            {{- range .Values.denyOn }}
+            - --deny-on={{ . }}
+            {{- end }}
+            {{- if .Values.existingTrustListConfigMap }}
+            {{- range .Values.existingTrustListFiles }}
+            - --trust-list=/etc/checklein/trust-lists/{{ . }}
+            {{- end }}
+            {{- else }}
+            {{- range $name, $_ := .Values.trustLists }}
+            - --trust-list=/etc/checklein/trust-lists/{{ $name }}
+            {{- end }}
+            {{- end }}
+            {{- range .Values.trustListKeys }}
+            - --trust-list-key={{ . }}
+            {{- end }}
+            {{- if .Values.requireSignedTrustLists }}
+            - --require-signed-trust-lists
+            {{- end }}
+            {{- if .Values.fetch }}
+            - --fetch
+            {{- end }}
+            {{- if .Values.mcpConfig }}
+            - --mcp-config=/etc/checklein/mcp/mcp-config.json
+            {{- end }}
+            {{- with .Values.resourceMetadata }}
+            - --resource-metadata={{ . }}
+            {{- end }}
+            {{- if .Values.requireDelegation }}
+            - --require-delegation
+            {{- end }}
+            {{- if .Values.receipts.enabled }}
+            - --receipts=/var/lib/checklein/receipts/receipts.jwsl
+            - --receipt-key=/etc/checklein/receipt-key/{{ .Values.receipts.keySecretKey }}
+            - --rp={{ .Values.receipts.rp }}
+            {{- if .Values.receipts.checkpoints.enabled }}
+            - --checkpoints=/var/lib/checklein/checkpoints/checkpoints.jwsl
+            - --checkpoint-every={{ .Values.receipts.checkpoints.every }}
+            {{- end }}
+            {{- end }}
+            {{- range .Values.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8787
+              protocol: TCP
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- if $trustCM }}
+            - {name: trust-lists, mountPath: /etc/checklein/trust-lists, readOnly: true}
+            {{- end }}
+            {{- if .Values.mcpConfig }}
+            - {name: mcp, mountPath: /etc/checklein/mcp, readOnly: true}
+            {{- end }}
+            {{- if .Values.receipts.enabled }}
+            - {name: receipt-key, mountPath: /etc/checklein/receipt-key, readOnly: true}
+            - {name: receipts, mountPath: /var/lib/checklein/receipts}
+            {{- if .Values.receipts.checkpoints.enabled }}
+            - {name: checkpoints, mountPath: /var/lib/checklein/checkpoints}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        {{- if $trustCM }}
+        - name: trust-lists
+          configMap: {name: {{ $trustCM }}}
+        {{- end }}
+        {{- if .Values.mcpConfig }}
+        - name: mcp
+          configMap: {name: {{ include "checklein.fullname" . }}-mcp}
+        {{- end }}
+        {{- if .Values.receipts.enabled }}
+        - name: receipt-key
+          secret: {secretName: {{ .Values.receipts.keySecret }}, defaultMode: 0400}
+        - name: receipts
+          {{- if .Values.receipts.existingClaim }}
+          persistentVolumeClaim: {claimName: {{ .Values.receipts.existingClaim }}}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.receipts.checkpoints.enabled }}
+        - name: checkpoints
+          persistentVolumeClaim: {claimName: {{ .Values.receipts.checkpoints.existingClaim }}}
+        {{- end }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
