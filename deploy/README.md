@@ -15,7 +15,7 @@ client ──► proxy (nginx / Traefik / Caddy) ──► your app
 | --- | --- |
 | 200 | Let the request through. Copy the `Checklein-*` headers upstream. |
 | 403 | The decision is `deny`, or is listed with `--deny-on` (for example `--deny-on challenge`). |
-| 400 | The proxy sent no host, or a URI that is not a path. |
+| 400 | A forwarding header `--forwarded` names is missing or malformed. The proxy treats it as a refusal; Checklein's log names the header. |
 
 Headers on every 200 and 403. All five are always present (`none` for an unknown operator or no flags), so a proxy copying them overwrites client-sent copies:
 
@@ -31,14 +31,16 @@ By default only `deny` blocks. `rate_limit`, `challenge` and `pass` are reported
 
 ## Which forwarding headers Checklein reads
 
-| Original | Read from |
-| --- | --- |
-| Method | `X-Forwarded-Method`, else `X-Original-Method`, else `GET` |
-| Scheme | `X-Forwarded-Proto`, else `https` |
-| Host | `X-Forwarded-Host`, else `Host` |
-| Path and query | `X-Forwarded-Uri`, else `X-Original-URI`, else `/` |
+A proxy describes the original request in headers it writes itself, and passes every other header through from the client unchanged. Checklein must read only the ones your proxy writes, so `--forwarded` names them:
 
-Every other header is treated as part of the original request; Web Bot Auth reads `Signature`, `Signature-Input` and `Signature-Agent` from them. Bodies are not forwarded, so a signature covering `Content-Digest` cannot be checked in this mode.
+| `--forwarded` | Reads (all required) | Proxies |
+| --- | --- | --- |
+| `x-forwarded` (default) | `X-Forwarded-Method`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Uri` | Traefik `ForwardAuth`, Caddy `forward_auth`, nginx `auth_request` as in [`nginx/nginx.conf`](nginx/nginx.conf) |
+| `x-original-url` | `X-Original-URL` (absolute), `X-Original-Method` | Kubernetes ingress-nginx (`auth-url` annotation) |
+
+The other set is ignored, and so is `Host`. A missing header is refused with 400 rather than guessed. Every remaining header is treated as part of the original request; Web Bot Auth reads `Signature`, `Signature-Input` and `Signature-Agent` from them. Bodies are not forwarded, so a signature covering `Content-Digest` cannot be checked in this mode.
+
+**Why this matters:** if Checklein read a header the proxy doesn't write, a client could set it and choose the host or path a signature is checked against, for example to replay a trusted agent's signature made for another site. `checklein selftest --via` tries exactly that and fails if it works.
 
 **Trust boundary:** forwarding headers are believed as sent. Expose `checklein serve` only to the proxy: the default `--listen` is `127.0.0.1:8787`, and in Docker keep the port off the public network.
 

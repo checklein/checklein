@@ -133,6 +133,13 @@ enum Cmd {
         /// OAuth Protected Resource Metadata URL (RFC 9728) advertised in 401 responses.
         #[arg(long)]
         resource_metadata: Option<String>,
+        /// Which headers your proxy writes to describe the original request; all
+        /// others are ignored, because proxies pass the client's headers through.
+        /// `x-forwarded`: X-Forwarded-Method, -Proto, -Host and -Uri (Traefik, Caddy,
+        /// nginx as in deploy/nginx). `x-original-url`: X-Original-URL and
+        /// X-Original-Method (Kubernetes ingress-nginx `auth-url`).
+        #[arg(long, default_value = "x-forwarded", value_parser = ["x-forwarded", "x-original-url"])]
+        forwarded: String,
         /// Diagnose requests instead: answer each one with JSON saying which agent
         /// credentials it carries, what verified and why not. Always answers 200, so
         /// never point a proxy's forward-auth at it (such calls are refused with 403).
@@ -406,9 +413,12 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
             deny_on,
             quiet,
             resource_metadata,
+            forwarded,
             inspect,
             verifier,
         } => {
+            let forwarded = checklein_serve::Forwarded::parse(&forwarded)
+                .ok_or_else(|| format!("unknown --forwarded {forwarded:?}"))?;
             if let Some(url) = &resource_metadata
                 && (!url.starts_with("https://") || url.contains(['"', ' ', ',', '\\']))
             {
@@ -428,6 +438,7 @@ fn real_main(cli: Cli) -> Res<ExitCode> {
                 access_log: !quiet,
                 resource_metadata,
                 inspect,
+                forwarded,
             };
             let running = checklein_serve::start(ck, cfg).map_err(|e| e.to_string())?;
             eprintln!(

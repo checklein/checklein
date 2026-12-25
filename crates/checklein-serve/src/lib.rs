@@ -13,7 +13,8 @@
 //! makes a site less protected than it was.
 //!
 //! **Security:** forwarding headers are trusted. Listen only where the proxy, and
-//! nothing else, can reach (the default is 127.0.0.1).
+//! nothing else, can reach (the default is 127.0.0.1), and set [`Forwarded`] to the
+//! header set your proxy writes: proxies pass the client's other headers through.
 
 pub mod demo;
 pub mod inspect;
@@ -41,6 +42,8 @@ pub struct ServeConfig {
     /// Diagnose requests sent here instead of answering a proxy (see [`inspect`]).
     /// Such a server must never be used for forward-auth.
     pub inspect: bool,
+    /// Which headers the proxy writes to describe the original request.
+    pub forwarded: Forwarded,
 }
 
 impl Default for ServeConfig {
@@ -52,6 +55,7 @@ impl Default for ServeConfig {
             access_log: true,
             resource_metadata: None,
             inspect: false,
+            forwarded: Forwarded::default(),
         }
     }
 }
@@ -65,6 +69,9 @@ fn is_forwarding_header(name: &str) -> bool {
             name,
             "host"
                 | "x-real-ip"
+                // ingress-nginx, on the auth subrequest
+                | "x-sent-from"
+                | "x-auth-request-redirect"
                 | "forwarded"
                 | "connection"
                 | "keep-alive"
@@ -82,11 +89,46 @@ fn first_value(v: &str) -> &str {
 
 /// Rebuilds the original request from what the proxy forwarded.
 ///
-/// Method: `X-Forwarded-Method`, `X-Original-Method`, else `GET`.
-/// Scheme: `X-Forwarded-Proto`, else `https`.
-/// Host: `X-Forwarded-Host`, else `Host`.
-/// Target: `X-Forwarded-Uri`, `X-Original-URI`, else `/`.
-pub fn reconstruct(headers: &[(String, String)]) -> Result<RequestView, String> {
+/// Which headers describe the original request.
+///
+/// Each proxy writes one set and passes every other header through from the client
+/// untouched. Reading a header the proxy does not write would let the client choose
+/// the method, host or path a signature is checked against (for example to replay a
+/// signature made for another site), so exactly one set is read and the others are
+/// ignored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Forwarded {
+    /// `X-Forwarded-Method`, `-Proto`, `-Host` and `-Uri`, all required: Traefik
+    /// `ForwardAuth`, Caddy `forward_auth`, and nginx `auth_request` set up as in
+    /// `deploy/nginx` (which sets all four).
+    #[default]
+    XForwarded,
+    /// `X-Original-URL` (absolute) and `X-Original-Method`: Kubernetes ingress-nginx
+    /// with the `auth-url` annotation.
+    XOriginalUrl,
+}
+
+impl Forwarded {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "x-forwarded" => Some(Forwarded::XForwarded),
+            "x-original-url" => Some(Forwarded::XOriginalUrl),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Forwarded::XForwarded => "x-forwarded",
+            Forwarded::XOriginalUrl => "x-original-url",
+        }
+    }
+}
+
+/// Rebuilds the request the proxy received from the headers `mode` names. Fails if
+/// any is missing or malformed, so a proxy set up for the other mode is refused
+/// rather than verified against client-supplied values.
+pub fn reconstruct(headers: &[(String, String)], mode: Forwarded) -> Result<RequestView, String> {
     let get = |name: &str| {
         headers
             .iter()
@@ -94,20 +136,61 @@ pub fn reconstruct(headers: &[(String, String)]) -> Result<RequestView, String> 
             .map(|(_, v)| first_value(v).to_string())
             .filter(|v| !v.is_empty())
     };
-    let method = get("x-forwarded-method")
-        .or_else(|| get("x-original-method"))
-        .unwrap_or_else(|| "GET".into());
-    let scheme = get("x-forwarded-proto").unwrap_or_else(|| "https".into());
-    let authority = get("x-forwarded-host")
-        .or_else(|| get("host"))
-        .ok_or("no X-Forwarded-Host or Host header")?;
-    let target = get("x-forwarded-uri")
-        .or_else(|| get("x-original-uri"))
-        .unwrap_or_else(|| "/".into());
-    if !target.starts_with('/') {
+    let need = |name: &str| {
+        get(name).ok_or_else(|| {
+            format!(
+                "missing {name} (serve reads {} headers; see --forwarded)",
+                mode.as_str()
+            )
+        })
+    };
+    let (method, scheme, authority, target) = match mode {
+        Forwarded::XForwarded => (
+            need("X-Forwarded-Method")?,
+            need("X-Forwarded-Proto")?,
+            need("X-Forwarded-Host")?,
+            need("X-Forwarded-Uri")?,
+        ),
+        Forwarded::XOriginalUrl => {
+            let url = need("X-Original-URL")?;
+            let (scheme, rest) = url
+                .split_once("://")
+                .ok_or_else(|| format!("X-Original-URL must be absolute, got {url:?}"))?;
+            let split = rest.find(['/', '?']).unwrap_or(rest.len());
+            let (authority, target) = rest.split_at(split);
+            let target = match target {
+                "" => "/".to_string(),
+                t if t.starts_with('?') => format!("/{t}"),
+                t => t.to_string(),
+            };
+            (
+                need("X-Original-Method")?,
+                scheme.to_string(),
+                authority.to_string(),
+                target,
+            )
+        }
+    };
+    let scheme = scheme.to_ascii_lowercase();
+    if scheme != "http" && scheme != "https" {
+        return Err(format!(
+            "forwarded scheme must be http or https, got {scheme:?}"
+        ));
+    }
+    if authority.is_empty() || authority.contains(['@', '/', '\\', ' ', '#']) {
+        return Err(format!(
+            "forwarded host is not a host[:port]: {authority:?}"
+        ));
+    }
+    if !target.starts_with('/') || target.contains('#') {
         return Err(format!("forwarded URI must be origin-form, got {target:?}"));
     }
     let mut req = RequestView::new(&method, &scheme, &authority, &target);
+    if req.authority.is_empty() || req.authority.starts_with(':') {
+        return Err(format!(
+            "forwarded host is not a host[:port]: {authority:?}"
+        ));
+    }
     for (n, v) in headers {
         let lower = n.to_ascii_lowercase();
         if !is_forwarding_header(&lower) {
@@ -243,7 +326,7 @@ fn handle(ck: &Checklein, cfg: &ServeConfig, req: tiny_http::Request) {
         respond(req, &out);
         return;
     }
-    let out = match reconstruct(&header_pairs(&req)) {
+    let out = match reconstruct(&header_pairs(&req), cfg.forwarded) {
         Ok(view) => {
             let out = decide_with(ck, &view, &cfg.deny_on, cfg.resource_metadata.as_deref());
             if cfg.access_log {
@@ -269,11 +352,16 @@ fn handle(ck: &Checklein, cfg: &ServeConfig, req: tiny_http::Request) {
             }
             out
         }
-        Err(e) => Outcome {
-            status: 400,
-            headers: vec![],
-            body: format!("{{\"error\":{}}}", serde_json::Value::String(e)),
-        },
+        Err(e) => {
+            if cfg.access_log {
+                eprintln!("- {} {path} -> 400 {e}", req.method());
+            }
+            Outcome {
+                status: 400,
+                headers: vec![],
+                body: format!("{{\"error\":{}}}", serde_json::Value::String(e)),
+            }
+        }
     };
     respond(req, &out);
 }
@@ -346,17 +434,23 @@ mod tests {
             .collect()
     }
 
+    const XF: Forwarded = Forwarded::XForwarded;
+    const XO: Forwarded = Forwarded::XOriginalUrl;
+
     #[test]
     fn reconstructs_traefik_style() {
-        let r = reconstruct(&h(&[
-            ("Host", "checklein:8787"),
-            ("X-Forwarded-Method", "POST"),
-            ("X-Forwarded-Proto", "https"),
-            ("X-Forwarded-Host", "Shop.Example"),
-            ("X-Forwarded-Uri", "/cart?id=1"),
-            ("X-Forwarded-For", "203.0.113.9"),
-            ("Signature-Agent", "agent1=\"https://op.example\""),
-        ]))
+        let r = reconstruct(
+            &h(&[
+                ("Host", "checklein:8787"),
+                ("X-Forwarded-Method", "POST"),
+                ("X-Forwarded-Proto", "https"),
+                ("X-Forwarded-Host", "Shop.Example"),
+                ("X-Forwarded-Uri", "/cart?id=1"),
+                ("X-Forwarded-For", "203.0.113.9"),
+                ("Signature-Agent", "agent1=\"https://op.example\""),
+            ]),
+            XF,
+        )
         .unwrap();
         assert_eq!(r.method, "POST");
         assert_eq!(r.authority, "shop.example");
@@ -368,20 +462,126 @@ mod tests {
         );
     }
 
+    /// What Kubernetes ingress-nginx sends for `auth-url` (observed on 1.15): Host is
+    /// the auth service, the original request is in X-Original-URL / -Method.
     #[test]
-    fn reconstructs_nginx_style() {
-        let r = reconstruct(&h(&[
-            ("Host", "site.example"),
-            ("X-Original-Method", "GET"),
-            ("X-Original-URI", "/articles/1"),
-        ]))
+    fn reconstructs_ingress_nginx_style() {
+        let r = reconstruct(
+            &h(&[
+                ("Host", "checklein.checklein.svc.cluster.local"),
+                ("X-Original-URL", "https://Shop.Example:8443/articles/1?x=2"),
+                ("X-Original-Method", "GET"),
+                ("X-Sent-From", "nginx-ingress-controller"),
+                ("X-Forwarded-For", "203.0.113.9"),
+            ]),
+            XO,
+        )
         .unwrap();
-        assert_eq!(r.target_uri(), "https://site.example/articles/1");
+        assert_eq!(r.method, "GET");
+        assert_eq!(r.authority, "shop.example:8443");
+        assert_eq!(r.target_uri(), "https://shop.example:8443/articles/1?x=2");
+        assert!(r.headers().is_empty(), "{:?}", r.headers());
+        let bare = reconstruct(
+            &h(&[
+                ("X-Original-URL", "http://shop.example"),
+                ("X-Original-Method", "HEAD"),
+            ]),
+            XO,
+        )
+        .unwrap();
+        assert_eq!(bare.target_uri(), "http://shop.example/");
+    }
+
+    /// The headers of the mode not in use come from the client: never read them.
+    #[test]
+    fn ignores_the_other_modes_headers() {
+        let forged = [
+            ("X-Forwarded-Method", "DELETE"),
+            ("X-Forwarded-Proto", "https"),
+            ("X-Forwarded-Host", "victim.example"),
+            ("X-Forwarded-Uri", "/forged"),
+        ];
+        let mut ingress = h(&[
+            ("Host", "checklein:8787"),
+            ("X-Original-URL", "http://shop.example/real"),
+            ("X-Original-Method", "GET"),
+        ]);
+        ingress.extend(h(&forged));
+        let r = reconstruct(&ingress, XO).unwrap();
+        assert_eq!(r.target_uri(), "http://shop.example/real");
+        assert_eq!(r.method, "GET");
+
+        let mut traefik = h(&forged);
+        traefik.extend(h(&[
+            ("X-Original-URL", "https://evil.example/x"),
+            ("X-Original-Method", "PUT"),
+        ]));
+        let r = reconstruct(&traefik, XF).unwrap();
+        assert_eq!(r.target_uri(), "https://victim.example/forged");
+        assert_eq!(r.method, "DELETE");
     }
 
     #[test]
-    fn rejects_absolute_uri_and_missing_host() {
-        assert!(reconstruct(&h(&[("Host", "a"), ("X-Forwarded-Uri", "http://evil/")])).is_err());
-        assert!(reconstruct(&h(&[("X-Forwarded-Uri", "/")])).is_err());
+    fn missing_headers_are_refused_not_guessed() {
+        // The old nginx example: Host plus X-Original-URI. Host may be the auth
+        // service or client-chosen, so it is never used.
+        let nginx_old = h(&[
+            ("Host", "site.example"),
+            ("X-Original-Method", "GET"),
+            ("X-Original-URI", "/articles/1"),
+        ]);
+        let e = reconstruct(&nginx_old, XF).unwrap_err();
+        assert!(e.contains("X-Forwarded-Method"), "{e}");
+        assert!(reconstruct(&nginx_old, XO).is_err());
+        let no_proto = h(&[
+            ("X-Forwarded-Method", "GET"),
+            ("X-Forwarded-Host", "a"),
+            ("X-Forwarded-Uri", "/"),
+        ]);
+        assert!(reconstruct(&no_proto, XF).is_err());
+    }
+
+    #[test]
+    fn rejects_malformed_values() {
+        let xf = |proto: &str, host: &str, uri: &str| {
+            reconstruct(
+                &h(&[
+                    ("X-Forwarded-Method", "GET"),
+                    ("X-Forwarded-Proto", proto),
+                    ("X-Forwarded-Host", host),
+                    ("X-Forwarded-Uri", uri),
+                ]),
+                XF,
+            )
+        };
+        assert!(xf("https", "a", "/").is_ok());
+        assert!(xf("https", "a", "http://evil/").is_err());
+        assert!(xf("ftp", "a", "/").is_err());
+        assert!(xf("https", "user@a", "/").is_err());
+        assert!(xf("https", "a/b", "/").is_err());
+        assert!(xf("https", "a", "/x#frag").is_err());
+        assert!(
+            xf("https", ":443", "/").is_err(),
+            "empty once the port is dropped"
+        );
+        assert!(xf("http", ":8080", "/").is_err());
+        let xo = |url: &str| {
+            reconstruct(
+                &h(&[("X-Original-URL", url), ("X-Original-Method", "GET")]),
+                XO,
+            )
+        };
+        assert!(xo("/relative").is_err());
+        assert!(xo("javascript://a/").is_err());
+        assert!(xo("https:///no-host").is_err());
+        assert!(xo("https://u:p@a/").is_err());
+    }
+
+    #[test]
+    fn forwarded_mode_names_round_trip() {
+        for m in [XF, XO] {
+            assert_eq!(Forwarded::parse(m.as_str()), Some(m));
+        }
+        assert_eq!(Forwarded::parse("auto"), None);
     }
 }

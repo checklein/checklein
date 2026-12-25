@@ -172,6 +172,9 @@ pub fn check_serve(base: &str, host: &str) -> Vec<Check> {
             ("X-Forwarded-Proto".to_string(), "https".to_string()),
             ("X-Forwarded-Host".to_string(), host.to_string()),
             ("X-Forwarded-Uri".to_string(), "/".to_string()),
+            // The same request for `serve --forwarded x-original-url` (ingress-nginx).
+            ("X-Original-URL".to_string(), format!("https://{host}/")),
+            ("X-Original-Method".to_string(), "GET".to_string()),
         ];
         h.extend(extra);
         h
@@ -316,7 +319,7 @@ pub fn check_via(url: &str) -> Vec<Check> {
                 out.push(Check::new(
                     "proxy: app receives the verdict",
                     Outcome::Fail,
-                    format!("status {}; no Checklein-Decision in the echoed request. Is the proxy calling Checklein and copying its headers, and does this endpoint echo request headers?", r.status),
+                    format!("status {}; no Checklein-Decision in the echoed request. Is the proxy calling Checklein and copying its headers, is `serve --forwarded` set for this proxy (Checklein logs a 400 naming the missing header), and does this endpoint echo request headers?", r.status),
                 ));
                 return out;
             }
@@ -342,10 +345,12 @@ pub fn check_via(url: &str) -> Vec<Check> {
         }
     }
 
+    let mut test_key_trusted = false;
     match get(&agent, url, &signed_test_headers(&authority)) {
         Ok(r) => {
             let decision = r.echoed("checklein-decision").join(", ");
             if decision == "allow" {
+                test_key_trusted = true;
                 out.push(Check::new(
                     "proxy: signed test agent is allowed",
                     Outcome::Pass,
@@ -403,7 +408,60 @@ pub fn check_via(url: &str) -> Vec<Check> {
             e,
         )),
     }
+
+    out.push(check_forged_forwarding(&agent, url, test_key_trusted));
     out
+}
+
+/// A signature made for another host, sent here with both forwarding-header sets
+/// forged to describe that other host. If Checklein reads a set the proxy doesn't
+/// write (a wrong `serve --forwarded`), it verifies against the forged values and
+/// allows the replay.
+fn check_forged_forwarding(agent: &ureq::Agent, url: &str, test_key_trusted: bool) -> Check {
+    const NAME: &str = "proxy: client can't choose the host Checklein verifies";
+    if !test_key_trusted {
+        return Check::new(
+            NAME,
+            Outcome::Skip,
+            "needs the signed test agent to be allowed here",
+        );
+    }
+    let other = "selftest-elsewhere.example";
+    let mut headers = signed_test_headers(other);
+    for (n, v) in [
+        ("X-Forwarded-Method", "GET".to_string()),
+        ("X-Forwarded-Proto", "https".to_string()),
+        ("X-Forwarded-Host", other.to_string()),
+        ("X-Forwarded-Uri", "/".to_string()),
+        ("X-Original-URL", format!("https://{other}/")),
+        ("X-Original-Method", "GET".to_string()),
+    ] {
+        headers.push((n.to_string(), v));
+    }
+    match get(agent, url, &headers) {
+        Ok(r) => {
+            let decision = r.echoed("checklein-decision").join(", ");
+            let assurance = r.echoed("checklein-assurance").join(", ");
+            if decision == "allow" {
+                Check::new(
+                    NAME,
+                    Outcome::Fail,
+                    format!(
+                        "a signature for {other} was allowed here (assurance {assurance}): set `serve --forwarded` to the headers your proxy writes"
+                    ),
+                )
+            } else {
+                Check::new(
+                    NAME,
+                    Outcome::Pass,
+                    format!(
+                        "signature for {other} refused: decision {decision}, assurance {assurance}"
+                    ),
+                )
+            }
+        }
+        Err(e) => Check::new(NAME, Outcome::Fail, e),
+    }
 }
 
 #[cfg(test)]

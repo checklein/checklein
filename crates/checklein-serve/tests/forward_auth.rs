@@ -1,5 +1,6 @@
 //! End-to-end forward-auth contract: a real server on an ephemeral port, driven the
-//! way Traefik (X-Forwarded-*) and nginx (X-Original-* + Host) call it.
+//! way Traefik and nginx (X-Forwarded-*) and Kubernetes ingress-nginx (X-Original-URL)
+//! call it.
 
 use std::collections::HashMap;
 use std::fs;
@@ -10,7 +11,7 @@ use std::sync::Arc;
 use std::thread;
 
 use checklein_core::{Checklein, Decision, FixedClock, RequestView, StaticResolver};
-use checklein_serve::{Running, ServeConfig, start};
+use checklein_serve::{Forwarded, Running, ServeConfig, start};
 use checklein_webbotauth::WebBotAuth;
 use checklein_webbotauth::vectors::Vector;
 
@@ -21,6 +22,10 @@ fn vector(name: &str) -> Vector {
 }
 
 fn server_for(v: &Vector, deny_on: Vec<Decision>) -> Running {
+    server_with(v, deny_on, Forwarded::XForwarded)
+}
+
+fn server_with(v: &Vector, deny_on: Vec<Decision>, forwarded: Forwarded) -> Running {
     let mut r = StaticResolver::new();
     if let Some(tl) = &v.trust_list {
         r.load_trust_list(tl).unwrap();
@@ -37,6 +42,7 @@ fn server_for(v: &Vector, deny_on: Vec<Decision>) -> Running {
             access_log: false,
             resource_metadata: None,
             inspect: false,
+            forwarded,
         },
     )
     .unwrap()
@@ -93,14 +99,38 @@ fn traefik(req: &RequestView) -> Vec<(String, String)> {
     h
 }
 
-/// What the example nginx config sends: Host kept, X-Original-* set.
+/// What the example nginx config (deploy/nginx) sends: all four X-Forwarded-*.
 fn nginx(req: &RequestView) -> Vec<(String, String)> {
     let mut h = vec![
         ("Host".into(), req.authority.clone()),
-        ("X-Original-Method".into(), req.method.clone()),
-        ("X-Original-URI".into(), req.request_target()),
+        ("X-Forwarded-Method".into(), req.method.clone()),
+        ("X-Forwarded-Proto".into(), "https".into()),
+        ("X-Forwarded-Host".into(), req.authority.clone()),
+        ("X-Forwarded-Uri".into(), req.request_target()),
     ];
     h.extend(req.headers().iter().filter(|(n, _)| n != "host").cloned());
+    h
+}
+
+/// What Kubernetes ingress-nginx sends for `auth-url` (observed on 1.15.1): Host is
+/// the auth service; the original request is in X-Original-URL and -Method; every
+/// other client header, X-Forwarded-* included, passes through untouched.
+fn ingress_nginx(req: &RequestView, client_extra: &[(&str, &str)]) -> Vec<(String, String)> {
+    let mut h = vec![
+        (
+            "Host".into(),
+            "checklein.checklein.svc.cluster.local".into(),
+        ),
+        ("X-Original-URL".into(), req.target_uri()),
+        ("X-Original-Method".into(), req.method.clone()),
+        ("X-Sent-From".into(), "nginx-ingress-controller".into()),
+    ];
+    h.extend(req.headers().iter().filter(|(n, _)| n != "host").cloned());
+    h.extend(
+        client_extra
+            .iter()
+            .map(|(n, v)| (n.to_string(), v.to_string())),
+    );
     h
 }
 
@@ -133,6 +163,58 @@ fn nginx_signed_agent_is_allowed() {
     assert_eq!(r.status, 200);
     assert_eq!(r.headers["checklein-decision"], "allow");
     srv.shutdown();
+}
+
+#[test]
+fn ingress_nginx_signed_agent_is_allowed() {
+    let v = vector("valid-trusted-dictionary-form");
+    let srv = server_with(&v, vec![], Forwarded::XOriginalUrl);
+    let r = send(srv.addr, "/check", &ingress_nginx(&request_of(&v), &[]));
+    assert_eq!(r.status, 200);
+    assert_eq!(r.headers["checklein-assurance"], "2");
+    srv.shutdown();
+}
+
+/// A trusted operator's signature made for one site, replayed against another while
+/// the client claims the first site in X-Forwarded-Host. Behind ingress-nginx those
+/// headers come from the client, so they must not be read.
+#[test]
+fn signature_for_another_host_is_not_accepted_via_forged_forwarding_headers() {
+    let v = vector("valid-trusted-dictionary-form");
+    let signed_for = request_of(&v);
+    // The same signed request, but the proxy actually received it for another host.
+    let mut received = signed_for.clone();
+    received.authority = "other-site.example".into();
+    let forged = [
+        ("X-Forwarded-Method", signed_for.method.as_str()),
+        ("X-Forwarded-Proto", "https"),
+        ("X-Forwarded-Host", signed_for.authority.as_str()),
+        ("X-Forwarded-Uri", "/"),
+    ];
+    let forged: Vec<(&str, &str)> = forged.to_vec();
+    let srv = server_with(&v, vec![], Forwarded::XOriginalUrl);
+    let r = send(srv.addr, "/check", &ingress_nginx(&received, &forged));
+    assert_eq!(r.status, 200, "reported, not blocked, by default");
+    assert_eq!(r.headers["checklein-assurance"], "0", "{:?}", r.headers);
+    assert_ne!(r.headers["checklein-decision"], "allow");
+    srv.shutdown();
+}
+
+/// A proxy set up for the other mode is refused (400), never verified against
+/// headers that may come from the client.
+#[test]
+fn wrong_forwarded_mode_is_refused() {
+    let v = vector("valid-trusted-dictionary-form");
+    let req = request_of(&v);
+    let xf = server_with(&v, vec![], Forwarded::XForwarded);
+    assert_eq!(
+        send(xf.addr, "/check", &ingress_nginx(&req, &[])).status,
+        400
+    );
+    xf.shutdown();
+    let xo = server_with(&v, vec![], Forwarded::XOriginalUrl);
+    assert_eq!(send(xo.addr, "/check", &traefik(&req)).status, 400);
+    xo.shutdown();
 }
 
 #[test]
@@ -240,6 +322,7 @@ fn mcp_server() -> Running {
             access_log: false,
             resource_metadata: Some(PRM.into()),
             inspect: false,
+            forwarded: Forwarded::XForwarded,
         },
     )
     .unwrap()
@@ -249,6 +332,7 @@ fn mcp_request(extra: &[(&str, &str)]) -> Vec<(String, String)> {
     let mut h = vec![
         ("Host".to_string(), "checklein:8787".to_string()),
         ("X-Forwarded-Method".to_string(), "POST".to_string()),
+        ("X-Forwarded-Proto".to_string(), "https".to_string()),
         ("X-Forwarded-Host".to_string(), "mcp.example".to_string()),
         ("X-Forwarded-Uri".to_string(), "/mcp".to_string()),
     ];
