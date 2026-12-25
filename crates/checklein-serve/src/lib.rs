@@ -106,13 +106,23 @@ pub enum Forwarded {
     /// `X-Original-URL` (absolute) and `X-Original-Method`: Kubernetes ingress-nginx
     /// with the `auth-url` annotation.
     XOriginalUrl,
+    /// No extra headers: the auth call itself has the original method and `Host`, and
+    /// the original path after [`EXT_AUTHZ_PREFIX`]. Gateway API `ExternalAuth` filter
+    /// with `protocol: HTTP`. The scheme is never sent and the query may be dropped, so
+    /// signatures covering them are refused.
+    ExtAuthz,
 }
+
+/// The path prefix an `ext-authz` gateway puts before the original path. Requiring it
+/// also keeps a client's own `/healthz` from being answered as Checklein's.
+pub const EXT_AUTHZ_PREFIX: &str = "/check";
 
 impl Forwarded {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "x-forwarded" => Some(Forwarded::XForwarded),
             "x-original-url" => Some(Forwarded::XOriginalUrl),
+            "ext-authz" => Some(Forwarded::ExtAuthz),
             _ => None,
         }
     }
@@ -121,14 +131,21 @@ impl Forwarded {
         match self {
             Forwarded::XForwarded => "x-forwarded",
             Forwarded::XOriginalUrl => "x-original-url",
+            Forwarded::ExtAuthz => "ext-authz",
         }
     }
 }
 
-/// Rebuilds the request the proxy received from the headers `mode` names. Fails if
-/// any is missing or malformed, so a proxy set up for the other mode is refused
-/// rather than verified against client-supplied values.
-pub fn reconstruct(headers: &[(String, String)], mode: Forwarded) -> Result<RequestView, String> {
+/// Rebuilds the request the proxy received from what `mode` names: headers, or for
+/// `ExtAuthz` the `method` and `target` of the auth call itself. Fails if anything is
+/// missing or malformed, so a proxy set up for another mode is refused rather than
+/// verified against client-supplied values.
+pub fn reconstruct(
+    method: &str,
+    target: &str,
+    headers: &[(String, String)],
+    mode: Forwarded,
+) -> Result<RequestView, String> {
     let get = |name: &str| {
         headers
             .iter()
@@ -170,14 +187,38 @@ pub fn reconstruct(headers: &[(String, String)], mode: Forwarded) -> Result<Requ
                 target,
             )
         }
+        Forwarded::ExtAuthz => {
+            let original = match target.strip_prefix(EXT_AUTHZ_PREFIX) {
+                Some("") => "/",
+                Some(p) if p.starts_with('/') => p,
+                _ => {
+                    return Err(format!(
+                        "path is not {EXT_AUTHZ_PREFIX}<original path>, got {target:?} (serve reads ext-authz calls; see --forwarded)"
+                    ));
+                }
+            };
+            let mut hosts = headers
+                .iter()
+                .filter(|(n, _)| n.eq_ignore_ascii_case("host"));
+            let (Some((_, host)), None) = (hosts.next(), hosts.next()) else {
+                return Err("expected exactly one Host header".into());
+            };
+            (
+                method.to_string(),
+                String::new(),
+                host.trim().to_string(),
+                original.to_string(),
+            )
+        }
     };
+    let ext_authz = mode == Forwarded::ExtAuthz;
     let scheme = scheme.to_ascii_lowercase();
-    if scheme != "http" && scheme != "https" {
+    if !ext_authz && scheme != "http" && scheme != "https" {
         return Err(format!(
             "forwarded scheme must be http or https, got {scheme:?}"
         ));
     }
-    if authority.is_empty() || authority.contains(['@', '/', '\\', ' ', '#']) {
+    if authority.is_empty() || authority.contains(['@', '/', '\\', ' ', '#', ',']) {
         return Err(format!(
             "forwarded host is not a host[:port]: {authority:?}"
         ));
@@ -186,6 +227,9 @@ pub fn reconstruct(headers: &[(String, String)], mode: Forwarded) -> Result<Requ
         return Err(format!("forwarded URI must be origin-form, got {target:?}"));
     }
     let mut req = RequestView::new(&method, &scheme, &authority, &target);
+    if ext_authz {
+        req = req.with_incomplete_target();
+    }
     if req.authority.is_empty() || req.authority.starts_with(':') {
         return Err(format!(
             "forwarded host is not a host[:port]: {authority:?}"
@@ -326,7 +370,13 @@ fn handle(ck: &Checklein, cfg: &ServeConfig, req: tiny_http::Request) {
         respond(req, &out);
         return;
     }
-    let out = match reconstruct(&header_pairs(&req), cfg.forwarded) {
+    let view = reconstruct(
+        req.method().as_str(),
+        req.url(),
+        &header_pairs(&req),
+        cfg.forwarded,
+    );
+    let out = match view {
         Ok(view) => {
             let out = decide_with(ck, &view, &cfg.deny_on, cfg.resource_metadata.as_deref());
             if cfg.access_log {
@@ -436,6 +486,56 @@ mod tests {
 
     const XF: Forwarded = Forwarded::XForwarded;
     const XO: Forwarded = Forwarded::XOriginalUrl;
+    const EA: Forwarded = Forwarded::ExtAuthz;
+
+    /// The header modes ignore the auth call's own method and path.
+    fn reconstruct(headers: &[(String, String)], mode: Forwarded) -> Result<RequestView, String> {
+        super::reconstruct("GET", "/check", headers, mode)
+    }
+
+    #[test]
+    fn reconstructs_ext_authz_style() {
+        let headers = h(&[
+            ("Host", "Shop.Example:8443"),
+            ("User-Agent", "x"),
+            // Never written by the gateway in this mode, so never read.
+            ("X-Forwarded-Host", "victim.example"),
+            ("X-Original-URL", "https://victim.example/"),
+        ]);
+        let r = super::reconstruct("POST", "/check/cart/1", &headers, EA).unwrap();
+        assert_eq!(r.method, "POST");
+        assert_eq!(r.authority, "shop.example:8443");
+        assert_eq!(r.path, "/cart/1");
+        assert!(r.target_incomplete());
+        assert_eq!(r.headers().len(), 1, "{:?}", r.headers());
+        for (target, path) in [
+            ("/check", "/"),
+            ("/check/", "/"),
+            ("/check/check", "/check"),
+        ] {
+            let r = super::reconstruct("GET", target, &headers, EA).unwrap();
+            assert_eq!(r.path, path);
+        }
+    }
+
+    #[test]
+    fn ext_authz_refuses_other_paths_and_ambiguous_hosts() {
+        let host = h(&[("Host", "a.example")]);
+        for target in ["/", "/cart", "/checkout", "*", "", "http://a.example/check"] {
+            assert!(
+                super::reconstruct("GET", target, &host, EA).is_err(),
+                "{target}"
+            );
+        }
+        for headers in [
+            h(&[]),
+            h(&[("Host", "")]),
+            h(&[("Host", "a.example, b.example")]),
+            h(&[("Host", "a.example"), ("Host", "b.example")]),
+        ] {
+            assert!(super::reconstruct("GET", "/check/", &headers, EA).is_err());
+        }
+    }
 
     #[test]
     fn reconstructs_traefik_style() {
@@ -579,7 +679,7 @@ mod tests {
 
     #[test]
     fn forwarded_mode_names_round_trip() {
-        for m in [XF, XO] {
+        for m in [XF, XO, EA] {
             assert_eq!(Forwarded::parse(m.as_str()), Some(m));
         }
         assert_eq!(Forwarded::parse("auto"), None);

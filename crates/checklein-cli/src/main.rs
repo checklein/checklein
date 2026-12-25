@@ -137,8 +137,10 @@ enum Cmd {
         /// others are ignored, because proxies pass the client's headers through.
         /// `x-forwarded`: X-Forwarded-Method, -Proto, -Host and -Uri (Traefik, Caddy,
         /// nginx as in deploy/nginx). `x-original-url`: X-Original-URL and
-        /// X-Original-Method (Kubernetes ingress-nginx `auth-url`).
-        #[arg(long, default_value = "x-forwarded", value_parser = ["x-forwarded", "x-original-url"])]
+        /// X-Original-Method (Kubernetes ingress-nginx `auth-url`). `ext-authz`: the
+        /// auth call's own method, Host and path after /check (Gateway API
+        /// `ExternalAuth` filter over HTTP).
+        #[arg(long, default_value = "x-forwarded", value_parser = ["x-forwarded", "x-original-url", "ext-authz"])]
         forwarded: String,
         /// Diagnose requests instead: answer each one with JSON saying which agent
         /// credentials it carries, what verified and why not. Always answers 200, so

@@ -13,6 +13,7 @@ pub struct RequestView {
     pub path: String,
     /// Query string without the leading `?`.
     pub query: Option<String>,
+    target_incomplete: bool,
     headers: Vec<(String, String)>,
 }
 
@@ -47,8 +48,22 @@ impl RequestView {
             scheme,
             path,
             query,
+            target_incomplete: false,
             headers: Vec::new(),
         }
+    }
+
+    /// Marks the scheme and query as unknown, because whoever relayed the request
+    /// did not say. Signatures covering a component that depends on them then fail,
+    /// instead of being checked against a guess.
+    pub fn with_incomplete_target(mut self) -> Self {
+        self.target_incomplete = true;
+        self
+    }
+
+    /// True if the scheme and query are unknown; see [`Self::with_incomplete_target`].
+    pub fn target_incomplete(&self) -> bool {
+        self.target_incomplete
     }
 
     /// Adds a header. Names are stored lowercase; order is preserved.

@@ -30,7 +30,7 @@ The public launch (blog post, Show HN, LinkedIn, standards and MCP communities) 
 
 - [x] **One-command first try:** `checklein demo` runs from the Docker image with no Rust toolchain (see the `checklein demo` item in Next)
 - [x] **Kubernetes path:** the Helm chart and the Traefik and ingress-nginx examples are merged, checked end to end on kind in CI
-- [ ] **Release:** v0.4.0 is published with both of the above (daily work prepares the release pull request; tagging is the maintainer's) **(needs maintainer: tag and release)**
+- [x] **Release:** v0.4.0 is published with both of the above (daily work prepares the release pull request; tagging is the maintainer's) **(needs maintainer: tag and release)**
 - [ ] **A real user:** at least one design partner runs Checklein in shadow mode, ideally willing to be named in `ADOPTERS.md` **(needs maintainer: outreach)**
 - [x] **No open bugs from early users:** no open issue labeled `bug` reported by someone outside the project
 
@@ -49,6 +49,8 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] Kubernetes: examples for Traefik (ForwardAuth middleware, recommended) and ingress-nginx (`auth-url`; retired in March 2026, for clusters that still run it), with `deploy/kubernetes/kind.sh` checking each end to end on kind (`selftest --via` and the NetworkPolicy), in CI
 - [x] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, NetworkPolicy, config for trust lists and MCP, receipt key from a Secret; lint, render and guard-rail checks in CI (`scripts/test-helm-chart.sh`)
 - [ ] Kubernetes: Gateway API example once its external-auth filter (GEP-1494, experimental in Gateway API 1.6) is in a maintained implementation that runs on kind (Cilium 1.20 and agentgateway have it), checked by `kind.sh` like the others
+  - [x] `serve --forwarded ext-authz`: the filter sends no `X-Forwarded-*`, only its own method, `Host` and path, without the query
+  - [ ] The example itself (`deploy/kubernetes/gateway-api`, agentgateway) and a `kind.sh gateway-api` mode in CI. agentgateway 1.7.0 with the Gateway API 1.7.0 experimental CRDs works on kind; its proxy runs in the Gateway's own namespace, so the NetworkPolicy must select it by pod label
 - [ ] Release workflow: publish the Helm chart to GHCR as an OCI artifact (`oci://ghcr.io/checklein/charts/checklein`) with each release, and install it from there in the docs
 - [x] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
 - [x] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`, the chart's `version` and `appVersion`, release notes that point to the `serve` security advisory) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it and publishes the advisory

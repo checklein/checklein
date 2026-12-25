@@ -175,6 +175,8 @@ pub fn check_serve(base: &str, host: &str) -> Vec<Check> {
             // The same request for `serve --forwarded x-original-url` (ingress-nginx).
             ("X-Original-URL".to_string(), format!("https://{host}/")),
             ("X-Original-Method".to_string(), "GET".to_string()),
+            // And for `serve --forwarded ext-authz`, which reads the call itself.
+            ("Host".to_string(), host.to_string()),
         ];
         h.extend(extra);
         h

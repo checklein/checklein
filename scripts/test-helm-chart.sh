@@ -36,6 +36,9 @@ out=$(helm template t "$CHART" --set receipts.enabled=true --set receipts.keySec
 check "renders receipts with checkpoints" has '--checkpoints='
 check "receipts use the Recreate strategy" has 'type: Recreate'
 
+out=$(helm template t "$CHART" --set forwarded=ext-authz)
+check "renders --forwarded=ext-authz" has '--forwarded=ext-authz'
+
 refuse() {
   local what="$1"
   shift

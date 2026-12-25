@@ -37,8 +37,11 @@ A proxy describes the original request in headers it writes itself, and passes e
 | --- | --- | --- |
 | `x-forwarded` (default) | `X-Forwarded-Method`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Uri` | Traefik `ForwardAuth`, Caddy `forward_auth`, nginx `auth_request` as in [`nginx/nginx.conf`](nginx/nginx.conf) |
 | `x-original-url` | `X-Original-URL` (absolute), `X-Original-Method` | Kubernetes ingress-nginx (`auth-url`) |
+| `ext-authz` | No extra headers: the auth call's own method and `Host`, and the path after `/check` | Gateway API `ExternalAuth` filter with `protocol: HTTP` and `path: /check` |
 
 The other set is ignored, and so is `Host`. A missing header is refused with 400 rather than guessed. Every remaining header is treated as part of the original request; Web Bot Auth reads `Signature`, `Signature-Input` and `Signature-Agent` from them. Bodies are not forwarded, so a signature covering `Content-Digest` cannot be checked in this mode.
+
+**With `ext-authz`**, the gateway never says whether the request was `http` or `https`, and may drop the query string without a trace (agentgateway 1.7 does). So a signature covering `@target-uri`, `@request-target`, `@query` or `@scheme` is reported as invalid: accepting it would also accept the same signature with a query added. `@authority`, `@method` and `@path` work as usual. The gateway sends only the client headers you allow: list `User-Agent`, `Signature`, `Signature-Input` and `Signature-Agent`. Always set `path: /check`: a call without that prefix is refused, except `/healthz`, which is Checklein's own health check and always answers 200.
 
 **Why this matters:** if Checklein read a header the proxy doesn't write, a client could set it and choose the host or path a signature is checked against, for example to replay a trusted agent's signature made for another site. `checklein selftest --via` tries exactly that and fails if it works.
 

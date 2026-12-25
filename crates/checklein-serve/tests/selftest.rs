@@ -8,10 +8,14 @@ use std::thread;
 use checklein_core::keys::{EntryStatus, Jwk, TrustEntry, TrustList};
 use checklein_core::{Checklein, StaticResolver};
 use checklein_serve::selftest::{Outcome, check_serve, check_via};
-use checklein_serve::{ServeConfig, start};
+use checklein_serve::{Forwarded, ServeConfig, start};
 use checklein_webbotauth::WebBotAuth;
 
 fn server(trust_test_key: bool) -> checklein_serve::Running {
+    server_with(trust_test_key, Forwarded::default())
+}
+
+fn server_with(trust_test_key: bool, forwarded: Forwarded) -> checklein_serve::Running {
     let mut r = StaticResolver::new();
     if trust_test_key {
         r.load_trust_list(&TrustList {
@@ -45,7 +49,7 @@ fn server(trust_test_key: bool) -> checklein_serve::Running {
             access_log: false,
             resource_metadata: None,
             inspect: false,
-            ..ServeConfig::default()
+            forwarded,
         },
     )
     .unwrap()
@@ -61,15 +65,21 @@ fn summary(checks: &[checklein_serve::selftest::Check]) -> String {
 
 #[test]
 fn all_serve_checks_pass_when_test_key_is_trusted() {
-    let srv = server(true);
-    let checks = check_serve(&format!("http://{}", srv.addr), "site.example");
-    assert_eq!(checks.len(), 5, "{}", summary(&checks));
-    assert!(
-        checks.iter().all(|c| c.outcome == Outcome::Pass),
-        "{}",
-        summary(&checks)
-    );
-    srv.shutdown();
+    for mode in [
+        Forwarded::XForwarded,
+        Forwarded::XOriginalUrl,
+        Forwarded::ExtAuthz,
+    ] {
+        let srv = server_with(true, mode);
+        let checks = check_serve(&format!("http://{}", srv.addr), "site.example");
+        assert_eq!(checks.len(), 5, "{}", summary(&checks));
+        assert!(
+            checks.iter().all(|c| c.outcome == Outcome::Pass),
+            "{}",
+            summary(&checks)
+        );
+        srv.shutdown();
+    }
 }
 
 #[test]
