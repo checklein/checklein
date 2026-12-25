@@ -1,0 +1,9 @@
+Host: checklein.checklein.svc.cluster.local
+X-Original-URL: https://Shop.Example:8443/articles/1?x=2
+X-Original-Method: GET
+X-Sent-From: nginx-ingress-controller
+X-Forwarded-Host: victim.example
+X-Forwarded-Uri: /forged
+signature-agent: agent1="https://signature-agent.test"
+signature-input: sig1=("@authority" "signature-agent";key="agent1");created=1735689000;expires=1735689300;keyid="poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U";alg="ed25519";tag="web-bot-auth"
+signature: sig1=:KNr93V/3tkBeJ/SVcz+Z2g8EjlJddfLeCJZ5RGDs7p2sEguHK+6KMZwKQxrMGiAlUuScmREj8keQkMA3q3BiDA==:

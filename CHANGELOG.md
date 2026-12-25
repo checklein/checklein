@@ -17,12 +17,17 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 - `checklein sign-test-request <host[:port]>`: prints Web Bot Auth headers signed now with the public RFC 9421 test key, for `curl -H @file`. `deploy/demo.sh` uses it (from `$CHECKLEIN`, `PATH` or cargo), so the demo no longer needs a Rust toolchain.
 - `checklein serve --inspect`: answers each request with a JSON diagnosis of its agent credentials (what was found, what verified, why not), for agent builders. Refuses proxies' forward-auth calls with 403, since it otherwise always answers 200. `ServeConfig` has a new `inspect` field.
 
+### Changed
+
+- **Breaking:** `checklein serve --forwarded <x-forwarded|x-original-url>` names the headers the proxy writes. The default, `x-forwarded`, requires all four of `X-Forwarded-Method`, `-Proto`, `-Host` and `-Uri` (Traefik and Caddy send them; nginx needs the updated `deploy/nginx/nginx.conf`). `x-original-url` reads `X-Original-URL` and `X-Original-Method` (Kubernetes ingress-nginx). Host and `X-Original-URI` are no longer read. In the library, `reconstruct` takes a `Forwarded` and `ServeConfig` has a new `forwarded` field.
+
 ### Removed
 
 - The `sign-test-request` example in `checklein-webbotauth`; use `checklein sign-test-request` instead.
 
 ### Security
 
+- **`checklein serve` behind nginx as in `deploy/nginx` (0.1.0 to 0.3.0), or behind Kubernetes ingress-nginx:** a client could choose the host, path and method a Web Bot Auth signature was checked against. Those proxies pass the client's own `X-Forwarded-Host`, `-Uri` and `-Method` headers through to the auth request, and `serve` preferred them, so a trusted agent's signature made for another site could be replayed here within its validity window and reported as assurance 2. `serve` now reads only the header set named by the new `--forwarded` option and never `Host`; a missing header is refused with 400. The nginx example now sets all four `X-Forwarded-*` headers itself, which also protects 0.3.0 without an upgrade. Traefik and Caddy setups were not affected. `checklein selftest --via` now tries this replay and fails if it works.
 - MCP OAuth: tokens whose header has critical extensions (`crit`) are refused, as RFC 7515 requires of a verifier that implements none. Previously such a token from a trusted issuer was accepted and the extension ignored.
 - Updated dependencies with published advisories: `jsonwebtoken` 12 (moves to `rsa` 0.10 and `crypto-bigint` 0.7: RUSTSEC-2023-0071, RUSTSEC-2026-0387), `curve25519-dalek` 5.1 (RUSTSEC-2026-0620) and `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659). None is known to be exploitable through Checklein in the released builds: it verifies with public keys only, and does not use the affected `serde_json` features or the AVX-512 backend.
 

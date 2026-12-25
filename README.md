@@ -77,7 +77,10 @@ In front of an existing proxy:
 
 ```bash
 ./target/debug/checklein serve --trust-list examples/trust-list.json --fetch
-curl -i http://127.0.0.1:8787/check -H "X-Forwarded-Host: site.example" -H "User-Agent: ChatGPT-User/1.0"
+# Play the proxy: it describes the original request in four X-Forwarded-* headers.
+curl -i http://127.0.0.1:8787/check -H "User-Agent: ChatGPT-User/1.0" \
+  -H "X-Forwarded-Method: GET" -H "X-Forwarded-Proto: https" \
+  -H "X-Forwarded-Host: site.example" -H "X-Forwarded-Uri: /"
 ```
 
 Proxy configs (nginx, Traefik, Caddy) and Docker Compose demos are in [`deploy/`](deploy/README.md).

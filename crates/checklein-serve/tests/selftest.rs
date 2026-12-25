@@ -45,6 +45,7 @@ fn server(trust_test_key: bool) -> checklein_serve::Running {
             access_log: false,
             resource_metadata: None,
             inspect: false,
+            ..ServeConfig::default()
         },
     )
     .unwrap()

@@ -1,7 +1,7 @@
 //! Forward-auth request reconstruction from arbitrary proxy headers, then a decision.
 #![no_main]
 
-use checklein_serve::{decide, reconstruct};
+use checklein_serve::{Forwarded, decide, reconstruct};
 use libfuzzer_sys::fuzz_target;
 
 #[path = "common.rs"]
@@ -14,7 +14,12 @@ fuzz_target!(|data: &[u8]| {
         .filter_map(|l| l.split_once(':'))
         .map(|(n, v)| (n.trim().to_string(), v.trim().to_string()))
         .collect();
-    if let Ok(req) = reconstruct(&headers) {
+    for mode in [Forwarded::XForwarded, Forwarded::XOriginalUrl] {
+        let Ok(req) = reconstruct(&headers, mode) else {
+            continue;
+        };
+        assert!(req.request_target().starts_with('/'));
+        assert!(!req.authority.is_empty());
         // Spoofable downstream headers never survive into the verified request.
         let out = decide(&common::verifier(), &req, &[]);
         assert!(out.status == 200 || out.status == 403);
