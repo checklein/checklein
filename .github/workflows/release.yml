@@ -1,7 +1,7 @@
 name: release
 
-# Push a tag like v0.1.0 to build binaries and a multi-arch image, then publish
-# a GitHub release whose notes come from CHANGELOG.md.
+# Push a tag like v0.1.0 to build binaries, a multi-arch image and the Helm chart,
+# then publish a GitHub release whose notes come from CHANGELOG.md.
 on:
   push:
     tags: ["v*"]
@@ -12,8 +12,23 @@ permissions:
 
 env:
   IMAGE: ghcr.io/checklein/checklein
+  CHARTS: ghcr.io/checklein/charts
 
 jobs:
+  # Packaged before anything gets a public tag: a chart whose version doesn't match
+  # the tag stops the release here.
+  chart:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/package-helm-chart.sh "${GITHUB_REF_NAME#v}" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chart
+          path: checklein-*.tgz
+          if-no-files-found: error
+
   binaries:
     name: binary (${{ matrix.target }})
     strategy:
@@ -106,7 +121,7 @@ jobs:
 
   image-manifest:
     name: image manifest
-    needs: image
+    needs: [image, chart]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -154,6 +169,22 @@ jobs:
           (cd dist && shasum -a 256 -c ./*.sha256)
           scripts/homebrew-formula.sh "${GITHUB_REF_NAME#v}" dist > checklein.rb
           mv checklein.rb dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: chart
+          path: chart
+      # After the image, which the chart installs by default.
+      - name: Push the Helm chart
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          helm push "chart/checklein-$version.tgz" "oci://$CHARTS"
+          helm registry logout ghcr.io
+          # GHCR creates a new package as private, and making it public is a manual step.
+          helm show chart "oci://$CHARTS/checklein" --version "$version" ||
+            echo "::warning::The chart can't be pulled without signing in. Make the charts/checklein package public in the organization's package settings."
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the Helm chart without a cluster: lint, render every example, and make sure
-# the guard rails refuse unsafe values. Needs helm.
+# the guard rails refuse unsafe values. Also packages it as a release does. Needs helm.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CHART=deploy/helm/checklein
@@ -47,6 +47,28 @@ refuse "receipts without a signing key" --set receipts.enabled=true
 refuse "checkpoints without their own claim" --set receipts.enabled=true --set receipts.keySecret=k --set receipts.checkpoints.enabled=true
 refuse "an existing trust-list ConfigMap without file names" --set existingTrustListConfigMap=lists
 refuse "a NetworkPolicy that allows nobody" --set-json 'networkPolicy.from=[]'
+
+# The release packages the chart under the version of the tag, which is the version
+# in Cargo.toml: a release pull request that forgets the chart fails here.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+check "packages as $version, the version in Cargo.toml" scripts/package-helm-chart.sh "$version" "$tmp"
+out=$(helm template t "$tmp/checklein-$version.tgz" || true)
+check "the package installs the image of its own release" has "image: \"ghcr.io/checklein/checklein:$version\""
+
+# refuse_package WHAT VERSION: it must fail and write nothing.
+refuse_package() {
+  mkdir "$tmp/refused"
+  if scripts/package-helm-chart.sh "$2" "$tmp/refused" >/dev/null 2>&1 || [ -n "$(ls -A "$tmp/refused")" ]; then
+    bad "refuses to package $1"
+  else
+    ok "refuses to package $1"
+  fi
+  rmdir "$tmp/refused" 2>/dev/null || true
+}
+refuse_package "a version the chart doesn't have" 999.0.0
+refuse_package "a tag name instead of a version" "v$version"
 
 [ "$fails" -eq 0 ] || { echo "$fails check(s) failed"; exit 1; }
 echo "all chart checks passed"
