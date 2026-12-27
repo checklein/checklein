@@ -6,7 +6,7 @@
 #
 # Needs docker, kind, kubectl and helm. Builds the image from this checkout unless
 # IMAGE is set (for example IMAGE=ghcr.io/checklein/checklein:<version>). The checklein
-# binary for selftest comes from $CHECKLEIN, else PATH, else cargo (as in demo.sh).
+# binary for selftest comes from $CHECKLEIN, else PATH, else cargo.
 # KEEP=1 leaves the cluster running; CLUSTER names it (default checklein-e2e).
 #
 # Exits non-zero if any check fails, so CI runs it as is.
@@ -28,7 +28,7 @@ INGRESS_NGINX_CHART=4.15.1
 checklein() {
   if [ -n "${CHECKLEIN:-}" ]; then
     $CHECKLEIN "$@"
-  elif command -v checklein >/dev/null; then
+  elif type -P checklein >/dev/null; then # -P: not this function
     command checklein "$@"
   else
     cargo run -q -p checklein-cli -- "$@"
