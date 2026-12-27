@@ -6,27 +6,30 @@
 #
 # The signed request comes from `checklein sign-test-request`, which uses the
 # published RFC 9421 test key that examples/trust-list.json trusts. Demo only:
-# that private key is public. The checklein binary is taken from $CHECKLEIN if
-# set (for example CHECKLEIN="docker run --rm ghcr.io/checklein/checklein:<version>"),
-# else from PATH, else built from this checkout with cargo.
+# that private key is public. The checklein command is $CHECKLEIN if set, else the
+# binary on PATH, else the Docker image, so the demo needs only Docker and curl.
+# To sign with this checkout: CHECKLEIN="cargo run -q -p checklein-cli --"
 set -euo pipefail
 
 HOST="${1:-localhost:8080}"
+IMAGE="ghcr.io/checklein/checklein:0.4"
 cd "$(dirname "$0")/.."
 HEADERS="$(mktemp)"
 trap 'rm -f "$HEADERS"' EXIT
 
 show() { tr -d '\r' | grep -iE '^HTTP|^Checklein-' || true; }
 
-checklein() {
+# Not named checklein: `command -v checklein` would then find this function.
+run_checklein() {
   if [ -n "${CHECKLEIN:-}" ]; then
     $CHECKLEIN "$@"
   elif command -v checklein >/dev/null; then
-    command checklein "$@"
-  elif command -v cargo >/dev/null; then
-    cargo run -q -p checklein-cli -- "$@"
+    checklein "$@"
+  elif command -v docker >/dev/null; then
+    # Signing needs no network; the server's replies come from curl on the host.
+    docker run --rm --network none "$IMAGE" "$@"
   else
-    echo "demo.sh: no checklein binary found; install it or set CHECKLEIN" >&2
+    echo "demo.sh: found neither checklein nor docker; install one or set CHECKLEIN" >&2
     exit 1
   fi
 }
@@ -34,7 +37,7 @@ checklein() {
 echo "== 1. Claims to be ChatGPT, no signature"
 curl -s -i "http://$HOST/" -A "Mozilla/5.0 (compatible; ChatGPT-User/1.0)" | show
 
-checklein sign-test-request "$HOST" > "$HEADERS"
+run_checklein sign-test-request "$HOST" > "$HEADERS"
 echo
 echo "== 2. Signed by a trusted agent operator"
 curl -s -i "http://$HOST/" -H @"$HEADERS" | show

@@ -4,6 +4,10 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `deploy/demo.sh` needs only Docker and `curl`: with no `checklein` on `PATH` it signs with the `ghcr.io/checklein/checklein:0.4` image. The cargo fallback it replaces never ran, because the script mistook its own `checklein` function for an installed binary; `deploy/kubernetes/kind.sh` had the same mistake. To sign with a checkout, set `CHECKLEIN="cargo run -q -p checklein-cli --"`.
+
 ## [0.4.0] - 2026-12-25
 
 Kubernetes support (a Helm chart, with Traefik and ingress-nginx examples checked end to end in CI), a one-command demo, and a security fix for `checklein serve`.
