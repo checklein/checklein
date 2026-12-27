@@ -67,14 +67,26 @@ jobs:
       - run: docker build -t checklein:ci .
       - run: docker run --rm --network none checklein:ci demo
 
-  # The Helm chart without a cluster: lint, render every example, and refuse unsafe
-  # values (see the script).
+  # The Helm chart without a cluster: lint, render every example, refuse unsafe
+  # values and package it (see the script). Then push the package to a throwaway
+  # registry and render it from there, as the release does with GHCR.
   helm:
     runs-on: ubuntu-latest
+    services:
+      registry:
+        image: registry:2
+        ports: ["5000:5000"]
     steps:
       - uses: actions/checkout@v4
       - run: helm version --short
       - run: scripts/test-helm-chart.sh
+      - name: Push the chart to a registry and render it from there
+        run: |
+          version=$(helm show chart deploy/helm/checklein | sed -n 's/^version: //p')
+          chart=$(scripts/package-helm-chart.sh "$version" "$RUNNER_TEMP")
+          helm push "$chart" oci://localhost:5000/charts --plain-http
+          helm template checklein oci://localhost:5000/charts/checklein --version "$version" --plain-http > from-registry.yaml
+          helm template checklein deploy/helm/checklein | diff - from-registry.yaml
 
   # The Kubernetes path end to end: a kind cluster, the ingress controller, the chart
   # (image built from this checkout) and the demo app, then `checklein selftest --via`

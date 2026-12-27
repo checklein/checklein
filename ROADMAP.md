@@ -49,7 +49,9 @@ Ordered by priority. Each item is meant to fit one day.
 - [x] Kubernetes: examples for Traefik (ForwardAuth middleware, recommended) and ingress-nginx (`auth-url`; retired in March 2026, for clusters that still run it), with `deploy/kubernetes/kind.sh` checking each end to end on kind (`selftest --via` and the NetworkPolicy), in CI
 - [x] Kubernetes: Helm chart (`deploy/helm/checklein`): Deployment, Service, NetworkPolicy, config for trust lists and MCP, receipt key from a Secret; lint, render and guard-rail checks in CI (`scripts/test-helm-chart.sh`)
 - [ ] Kubernetes: Gateway API example once its external-auth filter (GEP-1494, experimental in Gateway API 1.6) is in a maintained implementation that runs on kind (Cilium 1.20 and agentgateway have it), checked by `kind.sh` like the others
-- [ ] Release workflow: publish the Helm chart to GHCR as an OCI artifact (`oci://ghcr.io/checklein/charts/checklein`) with each release, and install it from there in the docs
+- [x] Release workflow: publish the Helm chart to GHCR as an OCI artifact (`oci://ghcr.io/checklein/charts/checklein`) with each release, and install it from there in the docs
+- [ ] After the first release that publishes the chart: make the `charts/checklein` package on GHCR public, since new packages start private **(needs maintainer: package visibility)**
+- [ ] Once the chart package is public: make the registry the main way to install it in `deploy/kubernetes/README.md`, with the checkout second
 - [x] CI: build the Docker image on pull requests and run `checklein demo` in it, so the one-command first try can't silently break
 - [x] Prepare the v0.4.0 release pull request (version bump, changelog section, image tags in docs, the internal crate versions in `[workspace.dependencies]`, the chart's `version` and `appVersion`, release notes that point to the `serve` security advisory) once `checklein demo` and both Kubernetes items are merged; the maintainer tags it and publishes the advisory
 - [ ] After v0.4.0 is published: make `deploy/demo.sh` fall back to the 0.4 Docker image (not cargo) when no `checklein` is on `PATH`, so the demo needs only Docker

@@ -39,7 +39,14 @@ It trusts only the public RFC 9421 test key, so it is a demo, not a configuratio
      -f my-values.yaml
    ```
 
-   The chart isn't published to a registry yet; install it from a checkout. Its default image is the Checklein release matching the chart (`appVersion`); until v0.4.0 is released, build the image from this checkout and set `image.repository` / `image.tag`.
+   This installs from a checkout; use the tag of a release (`git checkout v0.4.0`), because the chart's default image is the Checklein release matching the chart (`appVersion`).
+
+   Releases after 0.4.0 also publish the chart to GHCR, so you don't need a checkout. Put your controller's values (`forwarded`, `networkPolicy.from`) in `my-values.yaml`:
+
+   ```bash
+   helm install checklein oci://ghcr.io/checklein/charts/checklein --version <version> \
+     -n checklein --create-namespace -f my-values.yaml
+   ```
 
 2. **Wire the controller** to `http://checklein.checklein.svc.cluster.local:8787/check`, as in [`traefik/ingress.yaml`](traefik/ingress.yaml) (a Middleware referenced by your Ingress) or [`ingress-nginx/ingress.yaml`](ingress-nginx/ingress.yaml) (two annotations on your Ingress). Copy all five `Checklein-*` response headers onto the upstream request, so client-sent copies are replaced.
 

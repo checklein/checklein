@@ -4,6 +4,10 @@ All notable changes to Checklein. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+
+- The release workflow publishes the Helm chart to GHCR (`oci://ghcr.io/checklein/charts/checklein`), so installing it needs no checkout, starting with the release after 0.4.0. A chart whose version doesn't match the release stops the release before anything gets a public tag.
+
 ## [0.4.0] - 2026-12-25
 
 Kubernetes support (a Helm chart, with Traefik and ingress-nginx examples checked end to end in CI), a one-command demo, and a security fix for `checklein serve`.
